@@ -252,6 +252,12 @@ th{font-size:14px;color:var(--mute);font-weight:600}
       <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Email</th><th>Booked</th><th></th></tr></thead><tbody id="rows"></tbody></table>
       <p class="msg" id="staffmsg"></p>
     </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center"><h3 style="font-size:26px">Booking log</h3><button type="button" id="logcsv">Download full log (CSV)</button></div>
+      <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, kept permanently for reference. Latest 50 shown.</p>
+      <div class="scroll"><table class="stack"><thead><tr><th>Logged</th><th>What</th><th>Booking</th><th>Name</th><th>Mobile</th><th>Email</th></tr></thead><tbody id="logrows"></tbody></table></div>
+      <p class="msg" id="logmsg"></p>
+    </div>
   </div>
 </section>
 </main>
@@ -433,7 +439,7 @@ async function showStaff(){
 async function loadStaff(){
   const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').gte('day',nowTZ().d).order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
-  $('staffmsg').textContent='';staffRows=data||[];renderStaff();
+  $('staffmsg').textContent='';staffRows=data||[];renderStaff();loadLog();
 }
 function renderStaff(){
   const t=nowTZ().d,wk=addDays(t,6);
@@ -453,6 +459,22 @@ $('refresh').addEventListener('click',loadStaff);
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();clearTimeout(idle);checkStaff()});
 function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signOut();checkStaff()},15*60*1000)}
 for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff').classList.contains('hidden'))bump()},true);
+const logStamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
+const logWhat=r=>r.action==='booked'?'Booked':'Cancelled'+(r.cancelled_by?' by '+r.cancelled_by:'');
+async function loadLog(){
+  const {data,error}=await sb.from('booking_log').select('*').order('id',{ascending:false}).limit(50);
+  if(error){$('logmsg').textContent='Couldn\u2019t load the log.';$('logmsg').className='msg err';return}
+  $('logmsg').textContent='';
+  $('logrows').innerHTML=(data||[]).length?data.map(r=>`<tr><td>${esc(logStamp(r.logged_at))}</td><td><strong>${esc(logWhat(r))}</strong></td><td>${esc(dayName(r.day))}<br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">Nothing logged yet.</td></tr>';
+}
+$('logcsv').addEventListener('click',async()=>{
+  const all=[];let from=0;
+  while(true){const {data,error}=await sb.from('booking_log').select('*').order('id').range(from,from+999);if(error){$('logmsg').textContent='Couldn\u2019t download the log.';$('logmsg').className='msg err';return}all.push(...data);if(data.length<1000)break;from+=1000}
+  const stamp=x=>x?new Date(x).toLocaleString('en-AU',{timeZone:TZ}):'';
+  const lines=[['Logged at','Action','Cancelled by','Date','Day','Start','End','Minutes','Name','Mobile','Email','Booked at','Terms agreed at','Booking ID'],...all.map(r=>[stamp(r.logged_at),r.action,r.cancelled_by||'',r.day,fmt(r.day,{weekday:'long'}),slotLabel(r.start_slot),slotLabel(r.start_slot+r.slots),r.slots*30,r.name,r.phone,r.email,stamp(r.booked_at),stamp(r.terms_agreed_at),r.booking_id])];
+  const blob=new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=document.title.replace(' bookings','')+' booking log.csv';document.body.append(a);a.click();a.remove();
+});
 const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 $('csv').addEventListener('click',async()=>{
   const {data,error}=await sb.from('bookings').select('day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').order('day').order('start_slot');
