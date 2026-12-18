@@ -119,6 +119,10 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .list li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border:0}
 .x{color:var(--red);background:transparent}
+.sched{margin-top:18px}
+.sched .list li{padding:10px 0}
+.sched .when{font-weight:600;min-width:9em}
+.times button small.who{opacity:1;font-weight:600;text-decoration:none;display:block}
 </style>
 <section id="v-book">
   <div class="install hidden" id="install">
@@ -136,6 +140,10 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
       <div class="times" id="times"><p style="color:var(--mute)">Loading times…</p></div>
       <p class="ferr hidden" id="e-time">Please tick at least one half-hour box.</p>
       <p style="color:var(--mute);font-size:14px">Crossed-out boxes are already booked or have passed.</p>
+      <div class="sched card">
+        <h3 id="schedtitle" style="font-size:24px">Who's booked</h3>
+        <ul class="list" id="sched"><li style="color:var(--mute)">Loading…</li></ul>
+      </div>
     </div>
     <div>
       <form class="card" id="form" novalidate>
@@ -144,6 +152,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
         <label for="fname">Name <span class="req" aria-hidden="true">*</span></label>
         <input id="fname" autocomplete="name" required aria-describedby="e-fname">
         <p class="ferr hidden" id="e-fname">Please enter your name.</p>
+        <p style="margin:4px 0 0;font-size:13px;color:var(--mute)">Your name shows on the day's booking list for everyone to see. Your mobile and email are only seen by staff.</p>
         <label for="fphone">Mobile <span class="req" aria-hidden="true">*</span></label>
         <input id="fphone" type="tel" autocomplete="tel" required aria-describedby="e-fphone">
         <p class="ferr hidden" id="e-fphone">Please enter a mobile number.</p>
@@ -161,6 +170,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
             <li><strong>Footwear and gear.</strong> Clean, non-metal-spiked shoes only. Personal clubs must be clean and in good condition.</li>
             <li><strong>Food, drink and conduct.</strong> No food or drink on the hitting mat. No intoxicated play. Staff may end a session early for unsafe behaviour, without refund.</li>
             <li><strong>Children.</strong> Anyone under 18 must be supervised by an adult in the group at all times.</li>
+            <li><strong>Booking list.</strong> The name you book under is shown publicly on the day's booking list. Mobile numbers and emails are only seen by staff.</li>
             <li><strong>Booking limit.</strong> Each person may book up to two half-hours (1 hour in total) per day, as one booking. Extra bookings under the same name, or under different names for the same group to get around the limit, may be cancelled by staff.</li>
             <li><strong>Timing.</strong> Sessions start and finish at the booked times, and the last booking finishes at 9:30pm when the Tirrawarra Bar closes. Late arrival doesn't extend the session. Please leave the bay tidy for the next group.</li>
             <li><strong>Cancellations.</strong> Cancel from "Your bookings" as early as you can so others can use the bay.</li>
@@ -265,7 +275,7 @@ try{if(configured&&window.supabase)sb=window.supabase.createClient(C.supabaseUrl
 if(!configured)status('Setup needed: add your Supabase URL and key at the top of index.html.',1);
 else if(!sb)status('Couldn\u2019t load the booking system. Check your internet connection and reload.',1);
 
-let today=nowTZ().d,days=[],sel={d:today,s:null,n:1},taken=[],busy=false;
+let today=nowTZ().d,days=[],sel={d:today,s:null,n:1},taken=[],sched=[],busy=false;
 const buildDays=()=>{today=nowTZ().d;days=[...Array(14)].map((_,i)=>addDays(today,i));if(!days.includes(sel.d))sel.d=today};
 
 /* ---------- views ---------- */
@@ -290,21 +300,28 @@ function free(s){
 function renderTimes(){
   if(sel.s!==null&&(!free(sel.s)||(sel.n===2&&!free(sel.s+1)))){sel.s=null;sel.n=1}
   const ss=[];for(let s=FIRST;s<=LAST;s++)ss.push(s);
-  $('times').innerHTML=ss.map(s=>`<button type="button" data-s="${s}" class="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n?'on':''}" aria-pressed="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n}" ${free(s)?'':'disabled'}>${slotLabel(s)}<small>to ${slotLabel(s+1)}</small></button>`).join('');
+  $('times').innerHTML=ss.map(s=>`<button type="button" data-s="${s}" class="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n?'on':''}" aria-pressed="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n}" ${free(s)?'':'disabled'}>${slotLabel(s)}<small>to ${slotLabel(s+1)}</small>${whoAt(s)?`<small class="who">${esc(whoAt(s))}</small>`:''}</button>`).join('');
   $('sum').innerHTML=sel.s===null?'<b>Choose a time</b>Pick a day and tick one or two half-hours':`<b>${esc(dayName(sel.d))}</b>${slotLabel(sel.s)} – ${slotLabel(sel.s+sel.n)} · ${sel.n===2?'1 hour':'30 minutes'}`;
+}
+const whoAt=s=>{if(!sched)return'';const b=sched.find(x=>s>=x.start_slot&&s<x.start_slot+x.slots);return b?b.who:''};
+function renderSched(){
+  $('schedtitle').textContent='Who\u2019s booked: '+dayName(sel.d);
+  if(!sched){$('sched').innerHTML='<li style="color:var(--mute)">Booked times are crossed out above.</li>';return}
+  $('sched').innerHTML=sched.length?sched.map(b=>`<li><span class="when">${slotLabel(b.start_slot)} – ${slotLabel(b.start_slot+b.slots)}</span><span>${esc(b.who)}</span></li>`).join(''):'<li style="color:var(--mute)">No bookings yet. The bay is free all evening.</li>';
 }
 let loadSeq=0;
 async function loadTaken(){
   if(!sb)return;
   const my=++loadSeq,d=sel.d;
-  const {data,error}=await sb.rpc('taken_slots',{p_day:d});
+  const [{data,error},who]=await Promise.all([sb.rpc('taken_slots',{p_day:d}),sb.rpc('day_schedule',{p_day:d})]);
   if(my!==loadSeq)return;
   if(error){status('Couldn\u2019t load booked times. Reload to try again.',1);return}
   status('');
   taken=(data||[]).map(x=>typeof x==='object'?Object.values(x)[0]:x).map(Number);
-  renderTimes();
+  sched=who&&!who.error&&Array.isArray(who.data)?who.data:null;
+  renderTimes();renderSched();
 }
-$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;sel.n=1;taken=[];renderDays();renderTimes();loadTaken()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;sel.n=1;taken=[];sched=[];renderDays();renderTimes();renderSched();loadTaken()});
 $('times').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b||b.disabled)return;
   const s=+b.dataset.s;
