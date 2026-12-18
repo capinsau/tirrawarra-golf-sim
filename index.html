@@ -2,7 +2,15 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f4d34">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Golf Sim">
 <title>Tirrawarra Golf Sim bookings</title>
 <meta name="description" content="Book the Tirrawarra Golf Sim bay. 1-hour sessions starting 5:30pm–9:30pm daily.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,7 +35,11 @@ button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--
 button:disabled{opacity:.6;cursor:wait}
 button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
 .scroll{overflow-x:auto}
-main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+main{max-width:1240px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-right)) calc(64px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.install{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:20px}
+.install img{width:48px;height:48px;border-radius:12px;flex:none}
+.install p{margin:0;flex:1 1 200px}
+.install button.get{background:var(--turf);color:#fff;border-color:var(--turf);font-weight:700}
 .hidden{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -36,7 +48,7 @@ main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
 
 <style>
 header{background:var(--green);color:#fff;position:relative;overflow:hidden}
-header .in{max-width:1240px;margin:0 auto;padding:28px 16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative}
+header .in{max-width:1240px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative}
 header h1{font-size:clamp(36px,7vw,56px)}
 header p{margin:6px 0 20px;color:#cfe3d6}
 header svg.hill{position:absolute;inset:auto 0 0 0;width:100%;height:70px}
@@ -106,6 +118,12 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .x{color:var(--red);background:transparent}
 </style>
 <section id="v-book">
+  <div class="install hidden" id="install">
+    <img src="icon-192.png" alt="">
+    <p id="installtext"><strong>Get the Golf Sim app.</strong> Add it to your home screen to book in one tap next time.</p>
+    <button type="button" class="get hidden" id="installbtn">Install app</button>
+    <button type="button" id="installno" aria-label="Hide this">Not now</button>
+  </div>
   <div class="book">
     <div>
       <h2 class="step">1. Pick a day</h2>
@@ -410,8 +428,24 @@ $('csv').addEventListener('click',async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Tirrawarra Golf Sim bookings.csv';document.body.append(a);a.click();a.remove();
 });
 
+/* ---------- app install ---------- */
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const iOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+let hideInstall=false;try{hideInstall=localStorage.getItem('tgs-install-hide')==='1'}catch(e){}
+let deferred=null;
+if(!standalone&&!hideInstall){
+  if(iOS){$('installtext').innerHTML='<strong>Get the Golf Sim app.</strong> In Safari, tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.';$('install').classList.remove('hidden')}
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installbtn').classList.remove('hidden');$('install').classList.remove('hidden')});
+}
+$('installbtn').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('install').classList.add('hidden')});
+$('installno').addEventListener('click',()=>{$('install').classList.add('hidden');try{localStorage.setItem('tgs-install-hide','1')}catch(e){}});
+addEventListener('appinstalled',()=>$('install').classList.add('hidden'));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+const net=()=>{if(!navigator.onLine)status('You\u2019re offline. Connect to the internet to see times and book.',1);else if(configured&&sb){status('');loadTaken()}};
+addEventListener('online',net);addEventListener('offline',net);
+
 /* ---------- start ---------- */
-buildDays();renderDays();renderTimes();renderMine();route();loadTaken();
+buildDays();renderDays();renderTimes();renderMine();route();loadTaken();if(!navigator.onLine)net();
 setInterval(()=>{const d=nowTZ().d;if(d!==today){buildDays();renderDays();renderMine()}if(!document.hidden)loadTaken()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTaken()});
 }
