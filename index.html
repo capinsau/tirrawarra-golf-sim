@@ -359,7 +359,7 @@ $('form').addEventListener('submit',async e=>{
 });
 
 /* ---------- QR ---------- */
-const siteUrl=()=>(/^https:\/\//.test(C.siteUrl||'')?C.siteUrl:location.href.split('#')[0]);
+const siteUrl=()=>(/^https:\/\//.test(C.siteUrl||'')?C.siteUrl:location.origin+location.pathname);
 function drawQR(){
   const url=siteUrl();
   if(!/^https:\/\//.test(url)){$('qrbox').innerHTML='<p style="color:#b3261e;font-weight:600">No QR code yet. This page is open from a file on this computer, which phones can\u2019t reach. Put the site online (GitHub Pages) and open the QR code tab from its web address.</p>';$('qrurl').textContent='';return}
