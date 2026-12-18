@@ -121,6 +121,10 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .x{color:var(--red);background:transparent}
 .sched{margin-top:18px}
 .sched .list li{padding:10px 0}
+.sched li.bk span:last-child{font-weight:700}
+.sched li.bk .when::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--turf);margin-right:8px}
+.sched li.free span:last-child{color:var(--turf);font-weight:600}
+.sched li.past{color:var(--mute)}
 .sched .when{font-weight:600;min-width:9em}
 .times button small.who{opacity:1;font-weight:600;text-decoration:none;display:inline-block;color:var(--ink)}
 </style>
@@ -305,9 +309,13 @@ function renderTimes(){
 }
 const whoAt=s=>{if(!sched)return'';const b=sched.find(x=>s>=x.start_slot&&s<x.start_slot+x.slots);return b?b.who:''};
 function renderSched(){
-  $('schedtitle').textContent='Who\u2019s booked: '+dayName(sel.d);
-  if(!sched){$('sched').innerHTML='<li style="color:var(--mute)">Booked times are crossed out above.</li>';return}
-  $('sched').innerHTML=sched.length?sched.map(b=>`<li><span class="when">${slotLabel(b.start_slot)} – ${slotLabel(b.start_slot+b.slots)}</span><span>${esc(b.who)}</span></li>`).join(''):'<li style="color:var(--mute)">No bookings yet. The bay is free all evening.</li>';
+  $('schedtitle').textContent='Bookings: '+dayName(sel.d);
+  const n=nowTZ(),rows=[];
+  for(let s=FIRST;s<=LAST;s++){
+    const past=sel.d===n.d&&s+1<=n.half, who=whoAt(s), booked=who||(!sched&&taken.includes(s));
+    rows.push(`<li class="${booked?'bk':past?'past':'free'}"><span class="when">${slotLabel(s)} – ${slotLabel(s+1)}</span><span>${who?esc(who):booked?'Booked':past?'Finished':'Free'}</span></li>`);
+  }
+  $('sched').innerHTML=rows.join('');
 }
 let loadSeq=0;
 async function loadTaken(){
