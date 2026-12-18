@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Golf Sim">
 <title>Tirrawarra Golf Sim bookings</title>
-<meta name="description" content="Book the Tirrawarra Golf Sim bay. 1-hour sessions starting 5:30pm–9:30pm daily.">
+<meta name="description" content="Book the Tirrawarra Golf Sim bay. Book in half-hours, 5:30pm–10pm daily, up to 1 hour per person.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -62,7 +62,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
   <div class="in">
     <div>
       <h1>Tirrawarra Golf Sim</h1>
-      <p>Book the bay · sessions start 5:30pm–9:30pm daily · 1 hour per person per day</p>
+      <p>Book the bay · 5:30pm–10pm daily · book in half-hours · max 1 hour per person per day</p>
     </div>
     <svg class="flag" viewBox="0 0 64 90" aria-hidden="true"><line x1="14" y1="6" x2="14" y2="84" stroke="#fff" stroke-width="3"/><path d="M15 6 L56 18 L15 30Z" fill="#f2c230"/><ellipse cx="14" cy="85" rx="12" ry="3" fill="#0b3a27"/><circle cx="40" cy="80" r="5" fill="#fff"/></svg>
   </div>
@@ -88,6 +88,9 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 .on small{color:#d6eadc!important}
 .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .times button:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.times button{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:6px 4px;min-height:56px}
+.times button small{font-size:12px;opacity:.75}
+.times button.on::before{content:'\2713';font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 form label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
 form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
@@ -128,11 +131,11 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
     <div>
       <h2 class="step">1. Pick a day</h2>
       <div class="days scroll" id="days" aria-label="Day"></div>
-      <h2 class="step">2. Start time <span class="req" aria-hidden="true">*</span></h2>
-      <p style="margin:-4px 0 10px">Sessions are 1 hour. <strong>Limit: one booking per person per day.</strong></p>
+      <h2 class="step">2. Choose your half-hours <span class="req" aria-hidden="true">*</span></h2>
+      <p style="margin:-4px 0 10px">Tap one box for <strong>30 minutes</strong>, or two boxes next to each other for <strong>1 hour</strong>. <strong>Limit: 2 half-hours per person per day.</strong></p>
       <div class="times" id="times"><p style="color:var(--mute)">Loading times…</p></div>
-      <p class="ferr hidden" id="e-time">Please choose a start time.</p>
-      <p style="color:var(--mute);font-size:14px">Crossed-out times are already booked or have passed.</p>
+      <p class="ferr hidden" id="e-time">Please tick at least one half-hour box.</p>
+      <p style="color:var(--mute);font-size:14px">Crossed-out boxes are already booked or have passed.</p>
     </div>
     <div>
       <form class="card" id="form" novalidate>
@@ -158,7 +161,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
             <li><strong>Footwear and gear.</strong> Clean, non-metal-spiked shoes only. Personal clubs must be clean and in good condition.</li>
             <li><strong>Food, drink and conduct.</strong> No food or drink on the hitting mat. No intoxicated play. Staff may end a session early for unsafe behaviour, without refund.</li>
             <li><strong>Children.</strong> Anyone under 18 must be supervised by an adult in the group at all times.</li>
-            <li><strong>Booking limit.</strong> Each person may book one 1-hour session per day. Extra bookings under the same name, or under different names for the same group to get around the limit, may be cancelled by staff.</li>
+            <li><strong>Booking limit.</strong> Each person may book up to two half-hours (1 hour in total) per day, as one booking. Extra bookings under the same name, or under different names for the same group to get around the limit, may be cancelled by staff.</li>
             <li><strong>Timing.</strong> Sessions start and finish at the booked times. Late arrival doesn't extend the session. Please leave the bay tidy for the next group.</li>
             <li><strong>Cancellations.</strong> Cancel from "Your bookings" as early as you can so others can use the bay.</li>
             <li><strong>Own risk.</strong> You use the bay and equipment at your own risk, except where the law says otherwise.</li>
@@ -195,7 +198,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 </style>
 <section id="v-qr" class="hidden">
   <div class="poster">
-    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · sessions start 5:30pm–9:30pm</p></div>
+    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · book in half-hours, 5:30pm–10pm</p></div>
     <div id="qrbox"></div>
     <div class="foot">Pick a time, add your name, done.<br>Collect the club key from the Tirrawarra Bar.<span id="qrurl"></span></div>
   </div>
@@ -262,7 +265,7 @@ try{if(configured&&window.supabase)sb=window.supabase.createClient(C.supabaseUrl
 if(!configured)status('Setup needed: add your Supabase URL and key at the top of index.html.',1);
 else if(!sb)status('Couldn\u2019t load the booking system. Check your internet connection and reload.',1);
 
-let today=nowTZ().d,days=[],sel={d:today,s:null},taken=[],busy=false;
+let today=nowTZ().d,days=[],sel={d:today,s:null,n:1},taken=[],busy=false;
 const buildDays=()=>{today=nowTZ().d;days=[...Array(14)].map((_,i)=>addDays(today,i));if(!days.includes(sel.d))sel.d=today};
 
 /* ---------- views ---------- */
@@ -282,13 +285,13 @@ function renderDays(){
 function free(s){
   const n=nowTZ();
   if(sel.d===n.d&&s<=n.half)return false;
-  return !taken.some(b=>Math.abs(b-s)<2);
+  return !taken.includes(s);
 }
 function renderTimes(){
-  if(sel.s!==null&&!free(sel.s))sel.s=null;
+  if(sel.s!==null&&(!free(sel.s)||(sel.n===2&&!free(sel.s+1)))){sel.s=null;sel.n=1}
   const ss=[];for(let s=FIRST;s<=LAST;s++)ss.push(s);
-  $('times').innerHTML=ss.map(s=>`<button type="button" data-s="${s}" class="${s===sel.s?'on':''}" ${free(s)?'':'disabled'}>${slotLabel(s)}</button>`).join('');
-  $('sum').innerHTML=sel.s===null?'<b>Choose a time</b>Pick a day and start time':`<b>${esc(dayName(sel.d))}</b>${slotLabel(sel.s)} – ${slotLabel(sel.s+2)} · 1 hour`;
+  $('times').innerHTML=ss.map(s=>`<button type="button" data-s="${s}" class="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n?'on':''}" aria-pressed="${sel.s!==null&&s>=sel.s&&s<sel.s+sel.n}" ${free(s)?'':'disabled'}>${slotLabel(s)}<small>to ${slotLabel(s+1)}</small></button>`).join('');
+  $('sum').innerHTML=sel.s===null?'<b>Choose a time</b>Pick a day and tick one or two half-hours':`<b>${esc(dayName(sel.d))}</b>${slotLabel(sel.s)} – ${slotLabel(sel.s+sel.n)} · ${sel.n===2?'1 hour':'30 minutes'}`;
 }
 let loadSeq=0;
 async function loadTaken(){
@@ -301,8 +304,15 @@ async function loadTaken(){
   taken=(data||[]).map(x=>typeof x==='object'?Object.values(x)[0]:x).map(Number);
   renderTimes();
 }
-$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;taken=[];renderDays();renderTimes();loadTaken()});
-$('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;sel.s=+b.dataset.s;showErr('time',false,$('times'));renderTimes()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;sel.n=1;taken=[];renderDays();renderTimes();loadTaken()});
+$('times').addEventListener('click',e=>{
+  const b=e.target.closest('[data-s]');if(!b||b.disabled)return;
+  const s=+b.dataset.s;
+  if(sel.s===null){sel.s=s;sel.n=1}
+  else if(s>=sel.s&&s<sel.s+sel.n){if(sel.n===2){sel.s=s===sel.s?sel.s+1:sel.s;sel.n=1}else sel.s=null}
+  else if(sel.n===1&&(s===sel.s+1||s===sel.s-1)){sel.s=Math.min(s,sel.s);sel.n=2}
+  else{sel.s=s;sel.n=1}
+  showErr('time',false,$('times'));renderTimes()});
 
 /* bookings made on this phone */
 const KEY='tgs-bookings';
@@ -310,7 +320,7 @@ const loadMine=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch
 const saveMine=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
 function renderMine(){
   const list=loadMine().filter(b=>b.d>=today).sort((a,b)=>(a.d+pad(a.s)).localeCompare(b.d+pad(b.s)));
-  $('mine').innerHTML=list.length?list.map(b=>`<li><span><strong>${esc(dayName(b.d))}</strong><br>${slotLabel(b.s)} – ${slotLabel(b.s+2)} · ${esc(b.name)}</span><button class="x" type="button" data-cancel="${esc(b.id)}">Cancel</button></li>`).join(''):'<li style="color:var(--mute)">None yet.</li>';
+  $('mine').innerHTML=list.length?list.map(b=>`<li><span><strong>${esc(dayName(b.d))}</strong><br>${slotLabel(b.s)} – ${slotLabel(b.s+(b.n||2))} · ${esc(b.name)}</span><button class="x" type="button" data-cancel="${esc(b.id)}">Cancel</button></li>`).join(''):'<li style="color:var(--mute)">None yet.</li>';
 }
 $('mine').addEventListener('click',async e=>{
   const b=e.target.closest('[data-cancel]');if(!b||!sb)return;
@@ -329,7 +339,7 @@ function showErr(id,bad,box){
 }
 for(const id of ['fname','fphone','femail','fagree'])$(id).addEventListener(id==='fagree'?'change':'input',()=>showErr(id,false,id==='fagree'?$('agreebox'):null));
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' err':'')};
-const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick a start time between 5:30pm and 9:30pm.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
+const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick half-hours between 5:30pm and 10pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -344,15 +354,15 @@ $('form').addEventListener('submit',async e=>{
   if(miss.length){say('You\u2019ve missed '+(miss.length===1?'a required field':miss.length+' required fields')+'. Please fill in everything marked in red.',1);miss[0].scrollIntoView({block:'center',behavior:'smooth'});if(miss[0].tagName!=='DIV')miss[0].focus({preventScroll:true});return}
   if(!sb)return say('The booking system isn\u2019t connected yet.',1);
   busy=true;$('go').disabled=true;say('Booking…');
-  const d=sel.d,s=sel.s;
+  const d=sel.d,s=sel.s,n=sel.n;
   try{
-    const {data,error}=await sb.rpc('make_booking',{p_name:name,p_phone:phone,p_email:email,p_day:d,p_slot:s,p_agree:true});
+    const {data,error}=await sb.rpc('make_booking',{p_name:name,p_phone:phone,p_email:email,p_day:d,p_slot:s,p_slots:n,p_agree:true});
     if(error){const code=Object.keys(ERR).find(k=>(error.message||'').includes(k));say(code?ERR[code]:'Couldn\u2019t save the booking. Please try again.',1);if(code==='SLOT_TAKEN'||code==='PAST_TIME')loadTaken();return}
     const r=Array.isArray(data)?data[0]:data;
-    saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,name}]);renderMine();
+    saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,n,name}]);renderMine();
     $('msg').className='msg';
-    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+2)}</strong>.<br><br><strong>Collect the key to the golf clubs from the Tirrawarra Bar</strong> when you arrive, and return it there when you finish.</div>`;
-    sel.s=null;for(const i of ['fname','fphone','femail'])$(i).value='';$('fagree').checked=false;
+    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+n)}</strong> (${n===2?'1 hour':'30 minutes'}).<br><br><strong>Collect the key to the golf clubs from the Tirrawarra Bar</strong> when you arrive, and return it there when you finish.</div>`;
+    sel.s=null;sel.n=1;for(const i of ['fname','fphone','femail'])$(i).value='';$('fagree').checked=false;
     loadTaken();
   }catch(err){say('Couldn\u2019t reach the booking system. Check your connection and try again.',1)}
   finally{busy=false;$('go').disabled=false}
@@ -396,15 +406,15 @@ async function showStaff(){
   loadStaff();bump();
 }
 async function loadStaff(){
-  const {data,error}=await sb.from('bookings').select('id,day,start_slot,name,phone,email,created_at,terms_agreed_at').gte('day',nowTZ().d).order('day').order('start_slot');
+  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').gte('day',nowTZ().d).order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
   $('staffmsg').textContent='';staffRows=data||[];renderStaff();
 }
 function renderStaff(){
   const t=nowTZ().d,wk=addDays(t,6);
   const tod=staffRows.filter(r=>r.day===t).length,week=staffRows.filter(r=>r.day<=wk).length;
-  $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[9-tod,'start times today']].map(([n,l])=>`<div><b>${Math.max(0,n)}</b><span>${l}</span></div>`).join('');
-  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+2)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">No upcoming bookings.</td></tr>';
+  $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[staffRows.filter(r=>r.day===t).reduce((a,r)=>a+r.slots,0)/2,'hours booked today']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">No upcoming bookings.</td></tr>';
 }
 $('rows').addEventListener('click',async e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
@@ -420,10 +430,10 @@ function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signO
 for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff').classList.contains('hidden'))bump()},true);
 const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 $('csv').addEventListener('click',async()=>{
-  const {data,error}=await sb.from('bookings').select('day,start_slot,name,phone,email,created_at,terms_agreed_at').order('day').order('start_slot');
+  const {data,error}=await sb.from('bookings').select('day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t download.';$('staffmsg').className='msg err';return}
   const stamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ});
-  const lines=[['Date','Day','Start','End','Name','Mobile','Email','Booked at','Terms agreed at'],...(data||[]).map(r=>[r.day,fmt(r.day,{weekday:'long'}),slotLabel(r.start_slot),slotLabel(r.start_slot+2),r.name,r.phone,r.email,stamp(r.created_at),stamp(r.terms_agreed_at)])];
+  const lines=[['Date','Day','Start','End','Minutes','Name','Mobile','Email','Booked at','Terms agreed at'],...(data||[]).map(r=>[r.day,fmt(r.day,{weekday:'long'}),slotLabel(r.start_slot),slotLabel(r.start_slot+r.slots),r.slots*30,r.name,r.phone,r.email,stamp(r.created_at),stamp(r.terms_agreed_at)])];
   const blob=new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Tirrawarra Golf Sim bookings.csv';document.body.append(a);a.click();a.remove();
 });

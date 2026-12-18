@@ -1,6 +1,6 @@
 // Tirrawarra Golf Sim app helper: makes the app open fast and show a message when offline.
 // Bookings always go live to the database; they are never cached.
-const VERSION = 'tgs-v1';
+const VERSION = 'tgs-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
 
   // The page itself: always try the latest version first, fall back to the saved copy offline.
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(res => {
+    e.respondWith(fetch(req, { cache: 'no-store' }).then(res => {
       const copy = res.clone();
       caches.open(VERSION).then(c => c.put('./index.html', copy));
       return res;
