@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Golf Sim">
 <title>Tirrawarra Golf Sim bookings</title>
-<meta name="description" content="Book the Tirrawarra Golf Sim bay. Book in half-hours, 5:30pm–10pm daily, up to 1 hour per person.">
+<meta name="description" content="Book the Tirrawarra Golf Sim bay. Book in half-hours, 5:30pm–9:30pm daily, up to 1 hour per person.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script>
@@ -62,7 +62,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
   <div class="in">
     <div>
       <h1>Tirrawarra Golf Sim</h1>
-      <p>Book the bay · 5:30pm–10pm daily · book in half-hours · max 1 hour per person per day</p>
+      <p>Book the bay · 5:30pm–9:30pm daily · book in half-hours · max 1 hour per person per day</p>
     </div>
     <svg class="flag" viewBox="0 0 64 90" aria-hidden="true"><line x1="14" y1="6" x2="14" y2="84" stroke="#fff" stroke-width="3"/><path d="M15 6 L56 18 L15 30Z" fill="#f2c230"/><ellipse cx="14" cy="85" rx="12" ry="3" fill="#0b3a27"/><circle cx="40" cy="80" r="5" fill="#fff"/></svg>
   </div>
@@ -153,7 +153,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
         <details class="terms" id="terms">
           <summary>Terms and conditions</summary>
           <ol>
-            <li><strong>Club key.</strong> Collect the key to the golf clubs from the Tirrawarra Bar at the start of your session and return it to the bar when you finish. The person who booked is responsible for the key until it's returned. A lost key may be charged for.</li>
+            <li><strong>Club key.</strong> Collect the key to the golf clubs from the Tirrawarra Bar at the start of your session and return it to the bar when you finish, and no later than 9:30pm. The person who booked is responsible for the key until it's returned. A lost key may be charged for.</li>
             <li><strong>Equipment care.</strong> Use the simulator, screen, projector, hitting mat and clubs with care. Hit only from the mat, toward the screen, with golf balls supplied or approved by the venue.</li>
             <li><strong>Damage.</strong> The person who books is responsible for loss or damage caused by their group beyond normal wear and tear, including damage to the impact screen, projector, sensors, mats, clubs or walls. Repair or replacement costs may be charged.</li>
             <li><strong>Report problems.</strong> Tell staff straight away about any fault, damage or ball marks off the screen. Don't try to adjust or repair the equipment yourself.</li>
@@ -162,7 +162,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
             <li><strong>Food, drink and conduct.</strong> No food or drink on the hitting mat. No intoxicated play. Staff may end a session early for unsafe behaviour, without refund.</li>
             <li><strong>Children.</strong> Anyone under 18 must be supervised by an adult in the group at all times.</li>
             <li><strong>Booking limit.</strong> Each person may book up to two half-hours (1 hour in total) per day, as one booking. Extra bookings under the same name, or under different names for the same group to get around the limit, may be cancelled by staff.</li>
-            <li><strong>Timing.</strong> Sessions start and finish at the booked times. Late arrival doesn't extend the session. Please leave the bay tidy for the next group.</li>
+            <li><strong>Timing.</strong> Sessions start and finish at the booked times, and the last booking finishes at 9:30pm when the Tirrawarra Bar closes. Late arrival doesn't extend the session. Please leave the bay tidy for the next group.</li>
             <li><strong>Cancellations.</strong> Cancel from "Your bookings" as early as you can so others can use the bay.</li>
             <li><strong>Own risk.</strong> You use the bay and equipment at your own risk, except where the law says otherwise.</li>
           </ol>
@@ -174,7 +174,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
       </form>
       <div class="key">
         <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M21 20h15M30 20v6M35 20v5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
-        <p><strong>On the day</strong>Collect the key to the golf clubs from the Tirrawarra Bar, and return it to the bar when you finish.</p>
+        <p><strong>On the day</strong>Collect the key to the golf clubs from the Tirrawarra Bar, and return it to the bar when you finish. <strong>The bar closes at 9:30pm</strong>, so the last booking finishes at 9:30pm.</p>
       </div>
       <div class="card" style="margin-top:20px">
         <h3 style="font-size:24px">Your bookings</h3>
@@ -198,7 +198,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 </style>
 <section id="v-qr" class="hidden">
   <div class="poster">
-    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · book in half-hours, 5:30pm–10pm</p></div>
+    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · book in half-hours, 5:30pm–9:30pm</p></div>
     <div id="qrbox"></div>
     <div class="foot">Pick a time, add your name, done.<br>Collect the club key from the Tirrawarra Bar.<span id="qrurl"></span></div>
   </div>
@@ -247,7 +247,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
 <script>
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
 {
-const C=window.TGS_CONFIG,TZ='Australia/Adelaide',FIRST=35,LAST=43; // half hours from midnight: 35 = 5:30pm, 43 = 9:30pm
+const C=window.TGS_CONFIG,TZ='Australia/Adelaide',FIRST=35,LAST=42; // half hours from midnight: 35 = 5:30pm, 43 = 9:30pm
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -339,7 +339,7 @@ function showErr(id,bad,box){
 }
 for(const id of ['fname','fphone','femail','fagree'])$(id).addEventListener(id==='fagree'?'change':'input',()=>showErr(id,false,id==='fagree'?$('agreebox'):null));
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' err':'')};
-const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick half-hours between 5:30pm and 10pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
+const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick half-hours between 5:30pm and 9:30pm. The last booking finishes at 9:30pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();

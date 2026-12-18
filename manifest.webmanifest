@@ -1,7 +1,7 @@
 {
   "name": "Tirrawarra Golf Sim",
   "short_name": "Golf Sim",
-  "description": "Book the Tirrawarra Golf Sim bay in half-hours, 5:30pm–10pm daily, up to 1 hour per person.",
+  "description": "Book the Tirrawarra Golf Sim bay in half-hours, 5:30pm–9:30pm daily, up to 1 hour per person.",
   "id": "./",
   "start_url": "./#book",
   "scope": "./",
