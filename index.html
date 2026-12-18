@@ -62,7 +62,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
   <div class="in">
     <div>
       <h1>Tirrawarra Golf Sim</h1>
-      <p>Book the bay · 5:30pm–9:30pm daily · book in half-hours · max 1 hour per person per day</p>
+      <p><strong>Location: Tirra Admin / Training Room</strong><br>Book the bay · 5:30pm–9:30pm daily · book in half-hours · max 1 hour per person per day</p>
     </div>
     <svg class="flag" viewBox="0 0 64 90" aria-hidden="true"><line x1="14" y1="6" x2="14" y2="84" stroke="#fff" stroke-width="3"/><path d="M15 6 L56 18 L15 30Z" fill="#f2c230"/><ellipse cx="14" cy="85" rx="12" ry="3" fill="#0b3a27"/><circle cx="40" cy="80" r="5" fill="#fff"/></svg>
   </div>
@@ -188,7 +188,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
       </form>
       <div class="key">
         <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M21 20h15M30 20v6M35 20v5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
-        <p><strong>On the day</strong>Collect the key to the golf clubs from the Tirrawarra Bar, and return it to the bar when you finish.<br><b>The bar closes at 9:30pm</b>, so the last booking finishes at 9:30pm.</p>
+        <p><strong>On the day</strong>The golf sim is in the <b>Tirra Admin / Training Room</b>. Collect the key to the golf clubs from the Tirrawarra Bar, and return it to the bar when you finish.<br><b>The bar closes at 9:30pm</b>, so the last booking finishes at 9:30pm.</p>
       </div>
       <div class="card" style="margin-top:20px">
         <h3 style="font-size:24px">Your bookings</h3>
@@ -212,7 +212,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 </style>
 <section id="v-qr" class="hidden">
   <div class="poster">
-    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · book in half-hours, 5:30pm–9:30pm</p></div>
+    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · book in half-hours, 5:30pm–9:30pm<br>Tirra Admin / Training Room</p></div>
     <div id="qrbox"></div>
     <div class="foot">Pick a time, add your name, done.<br>Collect the club key from the Tirrawarra Bar.<span id="qrurl"></span></div>
   </div>
@@ -392,7 +392,7 @@ $('form').addEventListener('submit',async e=>{
     const r=Array.isArray(data)?data[0]:data;
     saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,n,name}]);renderMine();
     $('msg').className='msg';
-    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+n)}</strong> (${n===2?'1 hour':'30 minutes'}).<br><br><strong>Collect the key to the golf clubs from the Tirrawarra Bar</strong> when you arrive, and return it there when you finish.</div>`;
+    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+n)}</strong> (${n===2?'1 hour':'30 minutes'}), in the <strong>Tirra Admin / Training Room</strong>.<br><br><strong>Collect the key to the golf clubs from the Tirrawarra Bar</strong> when you arrive, and return it there when you finish.</div>`;
     sel.s=null;sel.n=1;for(const i of ['fname','fphone','femail'])$(i).value='';$('fagree').checked=false;
     loadTaken();
   }catch(err){say('Couldn\u2019t reach the booking system. Check your connection and try again.',1)}
