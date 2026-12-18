@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tirrawarra Golf Sim bookings</title>
+<meta name="description" content="Book the Tirrawarra Golf Sim bay. 1-hour sessions starting 5:30pm–9:30pm daily.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+/* ====== SETTINGS: Supabase project tirrawarra-golf-sim ====== */
+window.TGS_CONFIG = {
+  supabaseUrl: "https://bwfhyatecqzsthtjrmge.supabase.co",
+  supabaseAnonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3Zmh5YXRlY3F6c3RodGpybWdlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1MzkxNTIsImV4cCI6MjExMzExNTE1Mn0.ozGD9jA0OKTLPCWoYjKlTn2fILvEKgMic_d6qbSlVL0", // public by design: only lets visitors book, cancel their own booking and see taken times
+  staffEmailDomain: "tirrawarragolfsim.com",     // staff log in with just the username part
+  siteUrl: ""                                    // optional: the site's web address for the QR code; blank = this page's own address
+};
+/* =========================================================== */
+</script>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8f4,#0c1712);--card:light-dark(#fff,#13231b);--ink:light-dark(#122019,#e8efe9);--mute:light-dark(#5b6b62,#97a89d);--line:light-dark(#dbe3dc,#24382d);--green:#0f4d34;--turf:#1b6b47;--flag:#f2c230;--red:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px}
+button:disabled{opacity:.6;cursor:wait}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.scroll{overflow-x:auto}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 64px}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--green);color:#fff;position:relative;overflow:hidden}
+header .in{max-width:1240px;margin:0 auto;padding:28px 16px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;position:relative}
+header h1{font-size:clamp(36px,7vw,56px)}
+header p{margin:6px 0 20px;color:#cfe3d6}
+header svg.hill{position:absolute;inset:auto 0 0 0;width:100%;height:70px}
+nav{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 16px;position:relative}
+nav a{color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600}
+nav a[aria-current]{background:var(--bg);color:var(--ink)}
+.flag{width:64px;height:90px}
+</style>
+<header>
+  <svg class="hill" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C300 10 700 60 1200 15 L1200 70Z" fill="#1b6b47"/></svg>
+  <div class="in">
+    <div>
+      <h1>Tirrawarra Golf Sim</h1>
+      <p>Book the bay · sessions start 5:30pm–9:30pm daily · 1 hour per person per day</p>
+    </div>
+    <svg class="flag" viewBox="0 0 64 90" aria-hidden="true"><line x1="14" y1="6" x2="14" y2="84" stroke="#fff" stroke-width="3"/><path d="M15 6 L56 18 L15 30Z" fill="#f2c230"/><ellipse cx="14" cy="85" rx="12" ry="3" fill="#0b3a27"/><circle cx="40" cy="80" r="5" fill="#fff"/></svg>
+  </div>
+  <nav>
+    <a href="#book" id="nb">Book</a>
+    <a href="#qr" id="nq">QR code</a>
+    <a href="#staff" id="ns">Staff</a>
+  </nav>
+</header>
+
+<main>
+<p id="status" role="status" class="hidden" style="margin:0 0 12px;font-weight:600"></p>
+
+<style>
+.book{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.book{grid-template-columns:minmax(0,1fr)}}
+.step{font-family:"Barlow Condensed",sans-serif;font-size:24px;margin:18px 0 10px}
+.days{display:flex;gap:8px;padding-bottom:6px;scroll-snap-type:x mandatory}
+.days button{flex:none;width:68px;height:76px;padding:0;display:grid;place-items:center;line-height:1.1;scroll-snap-align:start}
+.days b{font-size:22px;display:block}
+.days small{font-size:13px;color:var(--mute)}
+.on{background:var(--turf)!important;color:#fff!important;border-color:var(--turf)!important}
+.on small{color:#d6eadc!important}
+.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.times button:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+form label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.sum{background:var(--green);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:6px}
+.sum b{font-family:"Barlow Condensed",sans-serif;font-size:26px;display:block;line-height:1.1}
+.req{color:var(--red);font-weight:700}
+.reqnote{margin:12px 0 0;font-size:14px;color:var(--mute)}
+.ferr{color:var(--red);font-size:14px;font-weight:600;margin:4px 0 0}
+.bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
+.badbox{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
+.terms{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+.terms summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+.terms ol{margin:0 0 12px;padding-left:20px;font-size:14px;max-height:320px;overflow:auto}
+.terms li{margin-bottom:8px}
+form label.agree{display:flex;gap:10px;align-items:flex-start;font-weight:500;margin-top:14px}
+form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--turf)}
+.go{width:100%;margin-top:18px;background:var(--flag);color:#14110a;border-color:var(--flag);font-weight:700}
+.msg{font-weight:600;margin:10px 0 0}
+.err{color:var(--red)}
+.ok{background:light-dark(#e6f3ea,#173426);border:1px solid var(--turf);border-radius:12px;padding:14px;margin-top:12px;font-weight:500}
+.key{display:flex;gap:14px;align-items:center;margin-top:20px;background:var(--flag);color:#14110a;border-radius:16px;padding:16px 18px}
+.key svg{width:40px;height:40px;flex:none}
+.key p{margin:0}
+.key strong{display:block;font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1.1}
+.list{list-style:none;padding:0;margin:0}
+.list li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.list li:last-child{border:0}
+.x{color:var(--red);background:transparent}
+</style>
+<section id="v-book">
+  <div class="book">
+    <div>
+      <h2 class="step">1. Pick a day</h2>
+      <div class="days scroll" id="days" aria-label="Day"></div>
+      <h2 class="step">2. Start time <span class="req" aria-hidden="true">*</span></h2>
+      <p style="margin:-4px 0 10px">Sessions are 1 hour. <strong>Limit: one booking per person per day.</strong></p>
+      <div class="times" id="times"><p style="color:var(--mute)">Loading times…</p></div>
+      <p class="ferr hidden" id="e-time">Please choose a start time.</p>
+      <p style="color:var(--mute);font-size:14px">Crossed-out times are already booked or have passed.</p>
+    </div>
+    <div>
+      <form class="card" id="form" novalidate>
+        <div class="sum" id="sum"><b>Choose a time</b>Pick a day and start time</div>
+        <p class="reqnote"><span class="req">*</span> Required</p>
+        <label for="fname">Name <span class="req" aria-hidden="true">*</span></label>
+        <input id="fname" autocomplete="name" required aria-describedby="e-fname">
+        <p class="ferr hidden" id="e-fname">Please enter your name.</p>
+        <label for="fphone">Mobile <span class="req" aria-hidden="true">*</span></label>
+        <input id="fphone" type="tel" autocomplete="tel" required aria-describedby="e-fphone">
+        <p class="ferr hidden" id="e-fphone">Please enter a mobile number.</p>
+        <label for="femail">Email <span class="req" aria-hidden="true">*</span></label>
+        <input id="femail" type="email" autocomplete="email" required aria-describedby="e-femail">
+        <p class="ferr hidden" id="e-femail">Please enter a valid email address.</p>
+        <details class="terms" id="terms">
+          <summary>Terms and conditions</summary>
+          <ol>
+            <li><strong>Club key.</strong> Collect the key to the golf clubs from the Tirrawarra Bar at the start of your session and return it to the bar when you finish. The person who booked is responsible for the key until it's returned. A lost key may be charged for.</li>
+            <li><strong>Equipment care.</strong> Use the simulator, screen, projector, hitting mat and clubs with care. Hit only from the mat, toward the screen, with golf balls supplied or approved by the venue.</li>
+            <li><strong>Damage.</strong> The person who books is responsible for loss or damage caused by their group beyond normal wear and tear, including damage to the impact screen, projector, sensors, mats, clubs or walls. Repair or replacement costs may be charged.</li>
+            <li><strong>Report problems.</strong> Tell staff straight away about any fault, damage or ball marks off the screen. Don't try to adjust or repair the equipment yourself.</li>
+            <li><strong>Safety.</strong> Only one person in the hitting area at a time. Everyone else stays behind the safety line. Check the area is clear before every swing.</li>
+            <li><strong>Footwear and gear.</strong> Clean, non-metal-spiked shoes only. Personal clubs must be clean and in good condition.</li>
+            <li><strong>Food, drink and conduct.</strong> No food or drink on the hitting mat. No intoxicated play. Staff may end a session early for unsafe behaviour, without refund.</li>
+            <li><strong>Children.</strong> Anyone under 18 must be supervised by an adult in the group at all times.</li>
+            <li><strong>Booking limit.</strong> Each person may book one 1-hour session per day. Extra bookings under the same name, or under different names for the same group to get around the limit, may be cancelled by staff.</li>
+            <li><strong>Timing.</strong> Sessions start and finish at the booked times. Late arrival doesn't extend the session. Please leave the bay tidy for the next group.</li>
+            <li><strong>Cancellations.</strong> Cancel from "Your bookings" as early as you can so others can use the bay.</li>
+            <li><strong>Own risk.</strong> You use the bay and equipment at your own risk, except where the law says otherwise.</li>
+          </ol>
+        </details>
+        <label class="agree" id="agreebox"><input type="checkbox" id="fagree"> <span>I've read and agree to the terms and conditions, on behalf of everyone in my group <span class="req" aria-hidden="true">*</span></span></label>
+        <p class="ferr hidden" id="e-fagree">Please tick to agree to the terms and conditions.</p>
+        <button class="go" type="submit" id="go">Confirm booking</button>
+        <p class="msg" id="msg" role="alert"></p>
+      </form>
+      <div class="key">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="13" cy="20" r="8" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M21 20h15M30 20v6M35 20v5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></svg>
+        <p><strong>On the day</strong>Collect the key to the golf clubs from the Tirrawarra Bar, and return it to the bar when you finish.</p>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3 style="font-size:24px">Your bookings</h3>
+        <p style="margin:4px 0 0;color:var(--mute);font-size:14px">Bookings made on this phone.</p>
+        <ul class="list" id="mine"><li style="color:var(--mute)">None yet.</li></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.poster{max-width:520px;margin:8px auto;background:#fff;color:#122019;border-radius:20px;overflow:hidden;border:1px solid var(--line);text-align:center}
+.poster .top{background:var(--green);color:#fff;padding:24px 20px}
+.poster h2{font-size:44px}
+.poster .top p{margin:6px 0 0;color:#cfe3d6}
+#qrbox{padding:24px 40px 8px}
+#qrbox svg{width:100%;height:auto;display:block}
+.poster .foot{padding:4px 20px 24px;font-weight:600}
+.poster .foot span{display:block;font-weight:400;color:#5b6b62;font-size:14px;overflow-wrap:anywhere}
+@media print{header,#status,.noprint{display:none!important}body{background:#fff}.poster{border:0}}
+</style>
+<section id="v-qr" class="hidden">
+  <div class="poster">
+    <div class="top"><h2>Scan to book the bay</h2><p>Tirrawarra Golf Sim · sessions start 5:30pm–9:30pm</p></div>
+    <div id="qrbox"></div>
+    <div class="foot">Pick a time, add your name, done.<br>Collect the club key from the Tirrawarra Bar.<span id="qrurl"></span></div>
+  </div>
+  <p class="noprint" style="text-align:center"><button type="button" id="print">Print poster</button></p>
+</section>
+
+<style>
+.staff{display:grid;gap:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stats b{font-family:"Barlow Condensed",sans-serif;font-size:40px;display:block;line-height:1}
+.stats span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.login{max-width:420px;margin:0 auto}
+.login svg{width:44px;height:44px;margin-bottom:6px}
+.login label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+.login input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section id="v-staff" class="hidden">
+  <form id="lock" class="card login" novalidate>
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="8" y="18" width="24" height="17" rx="3" fill="#0f4d34"/><path d="M13 18v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#0f4d34" stroke-width="3.5"/><circle cx="20" cy="26" r="2.5" fill="#f2c230"/></svg>
+    <h3 style="font-size:28px">Staff login</h3>
+    <label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="off" spellcheck="false">
+    <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password">
+    <button class="go" type="submit" id="lockgo">Log in</button>
+    <p class="msg" id="lockmsg" role="alert"></p>
+  </form>
+  <div id="isstaff" class="staff hidden">
+    <div class="row" style="justify-content:flex-end"><button type="button" id="refresh">Refresh</button><button type="button" id="csv">Download spreadsheet (CSV)</button><button type="button" id="logout">Log out</button></div>
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <h3 style="font-size:26px;margin-bottom:8px">Upcoming bookings</h3>
+      <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Email</th><th>Booked</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="msg" id="staffmsg"></p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
+{
+const C=window.TGS_CONFIG,TZ='Australia/Adelaide',FIRST=35,LAST=43; // half hours from midnight: 35 = 5:30pm, 43 = 9:30pm
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const slotLabel=s=>{const H=Math.floor(s/2),x=H%12||12;return x+(s%2?':30':'')+(H<12?'am':'pm')};
+const utc=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
+const addDays=(s,i)=>{const t=utc(s);t.setUTCDate(t.getUTCDate()+i);return t.toISOString().slice(0,10)};
+const fmt=(s,o)=>utc(s).toLocaleDateString('en-AU',{timeZone:'UTC',...o});
+const dayName=s=>fmt(s,{weekday:'long',day:'numeric',month:'short'});
+function nowTZ(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return{d:`${p.year}-${p.month}-${p.day}`,half:(+p.hour)*2+(+p.minute)/30}}
+const status=(t,bad)=>{$('status').textContent=t||'';$('status').classList.toggle('hidden',!t);$('status').style.color=bad?'var(--red)':'var(--mute)'};
+
+const configured=C&&/^https:\/\//.test(C.supabaseUrl)&&!/YOUR-/.test(C.supabaseAnonKey);
+let sb=null;
+try{if(configured&&window.supabase)sb=window.supabase.createClient(C.supabaseUrl,C.supabaseAnonKey)}catch(e){}
+if(!configured)status('Setup needed: add your Supabase URL and key at the top of index.html.',1);
+else if(!sb)status('Couldn\u2019t load the booking system. Check your internet connection and reload.',1);
+
+let today=nowTZ().d,days=[],sel={d:today,s:null},taken=[],busy=false;
+const buildDays=()=>{today=nowTZ().d;days=[...Array(14)].map((_,i)=>addDays(today,i));if(!days.includes(sel.d))sel.d=today};
+
+/* ---------- views ---------- */
+function route(){
+  const v=['book','qr','staff'].includes(location.hash.slice(1))?location.hash.slice(1):'book';
+  for(const k of ['book','qr','staff'])$('v-'+k).classList.toggle('hidden',k!==v);
+  for(const [k,id] of [['book','nb'],['qr','nq'],['staff','ns']])v===k?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
+  if(v==='qr')drawQR();
+  if(v==='staff')checkStaff();
+}
+addEventListener('hashchange',route);
+
+/* ---------- booking ---------- */
+function renderDays(){
+  $('days').innerHTML=days.map(s=>`<button type="button" data-d="${s}" class="${s===sel.d?'on':''}"><span><small>${s===today?'Today':fmt(s,{weekday:'short'})}</small><b>${utc(s).getUTCDate()}</b><small>${fmt(s,{month:'short'})}</small></span></button>`).join('');
+}
+function free(s){
+  const n=nowTZ();
+  if(sel.d===n.d&&s<=n.half)return false;
+  return !taken.some(b=>Math.abs(b-s)<2);
+}
+function renderTimes(){
+  if(sel.s!==null&&!free(sel.s))sel.s=null;
+  const ss=[];for(let s=FIRST;s<=LAST;s++)ss.push(s);
+  $('times').innerHTML=ss.map(s=>`<button type="button" data-s="${s}" class="${s===sel.s?'on':''}" ${free(s)?'':'disabled'}>${slotLabel(s)}</button>`).join('');
+  $('sum').innerHTML=sel.s===null?'<b>Choose a time</b>Pick a day and start time':`<b>${esc(dayName(sel.d))}</b>${slotLabel(sel.s)} – ${slotLabel(sel.s+2)} · 1 hour`;
+}
+let loadSeq=0;
+async function loadTaken(){
+  if(!sb)return;
+  const my=++loadSeq,d=sel.d;
+  const {data,error}=await sb.rpc('taken_slots',{p_day:d});
+  if(my!==loadSeq)return;
+  if(error){status('Couldn\u2019t load booked times. Reload to try again.',1);return}
+  status('');
+  taken=(data||[]).map(x=>typeof x==='object'?Object.values(x)[0]:x).map(Number);
+  renderTimes();
+}
+$('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;taken=[];renderDays();renderTimes();loadTaken()});
+$('times').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b||b.disabled)return;sel.s=+b.dataset.s;showErr('time',false,$('times'));renderTimes()});
+
+/* bookings made on this phone */
+const KEY='tgs-bookings';
+const loadMine=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
+const saveMine=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
+function renderMine(){
+  const list=loadMine().filter(b=>b.d>=today).sort((a,b)=>(a.d+pad(a.s)).localeCompare(b.d+pad(b.s)));
+  $('mine').innerHTML=list.length?list.map(b=>`<li><span><strong>${esc(dayName(b.d))}</strong><br>${slotLabel(b.s)} – ${slotLabel(b.s+2)} · ${esc(b.name)}</span><button class="x" type="button" data-cancel="${esc(b.id)}">Cancel</button></li>`).join(''):'<li style="color:var(--mute)">None yet.</li>';
+}
+$('mine').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-cancel]');if(!b||!sb)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to cancel';return}
+  b.disabled=true;
+  const all=loadMine(),bk=all.find(x=>x.id===b.dataset.cancel);
+  const {error}=await sb.rpc('cancel_booking',{p_id:bk.id,p_code:bk.code});
+  if(error){b.disabled=false;b.textContent='Couldn\u2019t cancel. Try again';return}
+  saveMine(all.filter(x=>x.id!==bk.id));renderMine();if(bk.d===sel.d)loadTaken();
+});
+
+function showErr(id,bad,box){
+  const el=box||$(id);el.classList.toggle(box?'badbox':'bad',bad);$('e-'+id).classList.toggle('hidden',!bad);
+  if($(id)&&id!=='time')$(id).setAttribute('aria-invalid',bad?'true':'false');
+  return bad;
+}
+for(const id of ['fname','fphone','femail','fagree'])$(id).addEventListener(id==='fagree'?'change':'input',()=>showErr(id,false,id==='fagree'?$('agreebox'):null));
+const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' err':'')};
+const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick a start time between 5:30pm and 9:30pm.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(busy)return;
+  const name=$('fname').value.trim(),phone=$('fphone').value.trim(),email=$('femail').value.trim();
+  const miss=[];
+  if(showErr('time',sel.s===null,$('times')))miss.push($('times'));
+  if(showErr('fname',!name))miss.push($('fname'));
+  if(showErr('fphone',phone.replace(/\D/g,'').length<8))miss.push($('fphone'));
+  if(showErr('femail',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))miss.push($('femail'));
+  if(showErr('fagree',!$('fagree').checked,$('agreebox'))){$('terms').open=true;miss.push($('fagree'))}
+  if(miss.length){say('You\u2019ve missed '+(miss.length===1?'a required field':miss.length+' required fields')+'. Please fill in everything marked in red.',1);miss[0].scrollIntoView({block:'center',behavior:'smooth'});if(miss[0].tagName!=='DIV')miss[0].focus({preventScroll:true});return}
+  if(!sb)return say('The booking system isn\u2019t connected yet.',1);
+  busy=true;$('go').disabled=true;say('Booking…');
+  const d=sel.d,s=sel.s;
+  try{
+    const {data,error}=await sb.rpc('make_booking',{p_name:name,p_phone:phone,p_email:email,p_day:d,p_slot:s,p_agree:true});
+    if(error){const code=Object.keys(ERR).find(k=>(error.message||'').includes(k));say(code?ERR[code]:'Couldn\u2019t save the booking. Please try again.',1);if(code==='SLOT_TAKEN'||code==='PAST_TIME')loadTaken();return}
+    const r=Array.isArray(data)?data[0]:data;
+    saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,name}]);renderMine();
+    $('msg').className='msg';
+    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+2)}</strong>.<br><br><strong>Collect the key to the golf clubs from the Tirrawarra Bar</strong> when you arrive, and return it there when you finish.</div>`;
+    sel.s=null;for(const i of ['fname','fphone','femail'])$(i).value='';$('fagree').checked=false;
+    loadTaken();
+  }catch(err){say('Couldn\u2019t reach the booking system. Check your connection and try again.',1)}
+  finally{busy=false;$('go').disabled=false}
+});
+
+/* ---------- QR ---------- */
+const siteUrl=()=>(/^https:\/\//.test(C.siteUrl||'')?C.siteUrl:location.href.split('#')[0]);
+function drawQR(){
+  const url=siteUrl();
+  if(!/^https:\/\//.test(url)){$('qrbox').innerHTML='<p style="color:#b3261e;font-weight:600">No QR code yet. This page is open from a file on this computer, which phones can\u2019t reach. Put the site online (GitHub Pages) and open the QR code tab from its web address.</p>';$('qrurl').textContent='';return}
+  if(typeof qrcode!=='function'){$('qrbox').textContent='QR code couldn\u2019t load.';return}
+  const q=qrcode(0,'M');q.addData(url);q.make();
+  $('qrbox').innerHTML=q.createSvgTag({cellSize:8,margin:2,scalable:true});
+  $('qrurl').textContent=url;
+}
+$('print').addEventListener('click',()=>print());
+
+/* ---------- staff ---------- */
+let staffRows=[],idle=null;
+const lockSay=(t,bad)=>{$('lockmsg').textContent=t;$('lockmsg').className='msg'+(bad?' err':'')};
+const toEmail=u=>u.includes('@')?u:u+'@'+C.staffEmailDomain;
+async function checkStaff(){
+  if(!sb){lockSay('The booking system isn\u2019t connected yet.',1);return}
+  const {data}=await sb.auth.getSession();
+  if(data&&data.session)showStaff();else{$('isstaff').classList.add('hidden');$('lock').classList.remove('hidden')}
+}
+$('lock').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb)return;
+  const u=$('lu').value.trim().toLowerCase(),p=$('lp').value;
+  if(!u||!p)return lockSay('Enter the username and password.',1);
+  $('lockgo').disabled=true;lockSay('Checking…');
+  const {error}=await sb.auth.signInWithPassword({email:toEmail(u),password:p});
+  $('lockgo').disabled=false;
+  if(error)return lockSay('Wrong username or password.',1);
+  $('lp').value='';lockSay('');showStaff();
+});
+async function showStaff(){
+  const {data:ok}=await sb.rpc('is_staff');
+  if(!ok){await sb.auth.signOut();$('isstaff').classList.add('hidden');$('lock').classList.remove('hidden');return lockSay('This login isn\u2019t on the staff list.',1)}
+  $('lock').classList.add('hidden');$('isstaff').classList.remove('hidden');
+  loadStaff();bump();
+}
+async function loadStaff(){
+  const {data,error}=await sb.from('bookings').select('id,day,start_slot,name,phone,email,created_at,terms_agreed_at').gte('day',nowTZ().d).order('day').order('start_slot');
+  if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
+  $('staffmsg').textContent='';staffRows=data||[];renderStaff();
+}
+function renderStaff(){
+  const t=nowTZ().d,wk=addDays(t,6);
+  const tod=staffRows.filter(r=>r.day===t).length,week=staffRows.filter(r=>r.day<=wk).length;
+  $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[9-tod,'start times today']].map(([n,l])=>`<div><b>${Math.max(0,n)}</b><span>${l}</span></div>`).join('');
+  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+2)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">No upcoming bookings.</td></tr>';
+}
+$('rows').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-id]');if(!b)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again';return}
+  b.disabled=true;
+  const {error}=await sb.from('bookings').delete().eq('id',b.dataset.id);
+  if(error){b.disabled=false;b.textContent='Failed';return}
+  loadStaff();loadTaken();
+});
+$('refresh').addEventListener('click',loadStaff);
+$('logout').addEventListener('click',async()=>{await sb.auth.signOut();clearTimeout(idle);checkStaff()});
+function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signOut();checkStaff()},15*60*1000)}
+for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff').classList.contains('hidden'))bump()},true);
+const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+$('csv').addEventListener('click',async()=>{
+  const {data,error}=await sb.from('bookings').select('day,start_slot,name,phone,email,created_at,terms_agreed_at').order('day').order('start_slot');
+  if(error){$('staffmsg').textContent='Couldn\u2019t download.';$('staffmsg').className='msg err';return}
+  const stamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ});
+  const lines=[['Date','Day','Start','End','Name','Mobile','Email','Booked at','Terms agreed at'],...(data||[]).map(r=>[r.day,fmt(r.day,{weekday:'long'}),slotLabel(r.start_slot),slotLabel(r.start_slot+2),r.name,r.phone,r.email,stamp(r.created_at),stamp(r.terms_agreed_at)])];
+  const blob=new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Tirrawarra Golf Sim bookings.csv';document.body.append(a);a.click();a.remove();
+});
+
+/* ---------- start ---------- */
+buildDays();renderDays();renderTimes();renderMine();route();loadTaken();
+setInterval(()=>{const d=nowTZ().d;if(d!==today){buildDays();renderDays();renderMine()}if(!document.hidden)loadTaken()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTaken()});
+}
+</script>
+</body>
+</html>
