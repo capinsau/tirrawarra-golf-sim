@@ -120,6 +120,17 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .list li{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
 .list li:last-child{border:0}
 .x{color:var(--red);background:transparent}
+.logday{border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--bg)}
+.logday summary{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;min-height:52px;padding:10px 14px;cursor:pointer;list-style:none}
+.logday summary::-webkit-details-marker{display:none}
+.logday summary::before{content:"\25B8";color:var(--turf);font-size:14px}
+.logday[open] summary::before{content:"\25BE"}
+.logday summary b{font-family:"Barlow Condensed",sans-serif;font-size:20px;flex:1 1 160px}
+.logday .pill{font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+.logday .pill.ok{color:var(--turf)}
+.logday .pill.no{color:var(--red)}
+.logday .inner{padding:0 14px 12px}
+.logday .when{white-space:nowrap}
 .sched{margin-top:18px}
 .sched .list li{padding:10px 0}
 .sched li.bk span:last-child{font-weight:700}
@@ -257,8 +268,8 @@ th{font-size:14px;color:var(--mute);font-weight:600}
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h3 style="font-size:26px">Booking log</h3><button type="button" id="logcsv">Download full log (CSV)</button></div>
-      <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, kept permanently for reference. Latest 50 shown.</p>
-      <div class="scroll"><table class="stack"><thead><tr><th>Logged</th><th>What</th><th>Booking</th><th>Name</th><th>Mobile</th><th>Email</th></tr></thead><tbody id="logrows"></tbody></table></div>
+      <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, grouped by session day. Tap a day to see its entries. Days more than 1 month old are deleted automatically each night.</p>
+      <div id="logdays"></div>
       <p class="msg" id="logmsg"></p>
     </div>
   </div>
@@ -465,10 +476,31 @@ for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff'
 const logStamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const logWhat=r=>r.action==='booked'?'Booked':'Cancelled'+(r.cancelled_by?' by '+r.cancelled_by:'');
 async function loadLog(){
-  const {data,error}=await sb.from('booking_log').select('*').order('id',{ascending:false}).limit(50);
-  if(error){$('logmsg').textContent='Couldn\u2019t load the log.';$('logmsg').className='msg err';return}
+  const all=[];let from=0;
+  while(true){
+    const {data,error}=await sb.from('booking_log').select('*').order('id',{ascending:false}).range(from,from+999);
+    if(error){$('logmsg').textContent='Couldn\u2019t load the log.';$('logmsg').className='msg err';return}
+    all.push(...data);if(data.length<1000)break;from+=1000;
+  }
   $('logmsg').textContent='';
-  $('logrows').innerHTML=(data||[]).length?data.map(r=>`<tr><td>${esc(logStamp(r.logged_at))}</td><td><strong>${esc(logWhat(r))}</strong></td><td>${esc(dayName(r.day))}<br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">Nothing logged yet.</td></tr>';
+  if(!all.length){$('logdays').innerHTML='<p style="color:var(--mute)">Nothing logged yet.</p>';return}
+  const open=new Set([...document.querySelectorAll('.logday[open]')].map(d=>d.dataset.day));
+  const byDay={};for(const r of all)(byDay[r.day]=byDay[r.day]||[]).push(r);
+  const days=Object.keys(byDay).sort().reverse();
+  $('logdays').innerHTML=days.map(d=>{
+    const rows=byDay[d].slice().sort((a,b)=>a.start_slot-b.start_slot||a.id-b.id);
+    const booked=rows.filter(r=>r.action==='booked'),cancelled=rows.filter(r=>r.action==='cancelled');
+    const gone=new Set(cancelled.map(r=>r.booking_id));
+    const hrs=booked.filter(r=>!gone.has(r.booking_id)).reduce((a,r)=>a+r.slots,0)/2;
+    return `<details class="logday" data-day="${esc(d)}"${open.has(d)?' open':''}>
+      <summary><b>${esc(dayName(d))}</b>
+        <span class="pill ok">${booked.length} booked</span>
+        <span class="pill no">${cancelled.length} cancelled</span>
+        <span class="pill">${hrs} hr${hrs===1?'':'s'} in use</span></summary>
+      <div class="inner scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Name</th><th>Mobile</th><th>Email</th><th>Logged</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td class="when">${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td><strong>${esc(logWhat(r))}</strong></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(logStamp(r.logged_at))}</td></tr>`).join('')}
+      </tbody></table></div></details>`;
+  }).join('');
 }
 $('logcsv').addEventListener('click',async()=>{
   const all=[];let from=0;
