@@ -80,6 +80,9 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
 .book{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
 @media(max-width:820px){.book{grid-template-columns:minmax(0,1fr)}}
 .step{font-family:"Barlow Condensed",sans-serif;font-size:24px;margin:18px 0 10px}
+.dayrow{display:flex;gap:6px;align-items:stretch}
+.dayrow .days{flex:1 1 auto}
+.dnav{flex:none;width:36px;min-height:76px;padding:0;font-size:26px;line-height:1;color:var(--turf)}
 .days{display:flex;gap:8px;padding-bottom:6px;scroll-snap-type:x mandatory}
 .days button{flex:none;width:68px;height:76px;padding:0;display:grid;place-items:center;line-height:1.1;scroll-snap-align:start}
 .days b{font-size:22px;display:block}
@@ -150,7 +153,8 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
   <div class="book">
     <div>
       <h2 class="step">1. Pick a day</h2>
-      <div class="days scroll" id="days" aria-label="Day"></div>
+      <div class="dayrow"><button type="button" class="dnav" id="dprev" aria-label="Earlier dates">&#8249;</button><div class="days scroll" id="days" aria-label="Day"></div><button type="button" class="dnav" id="dnext" aria-label="Later dates">&#8250;</button></div>
+      <p style="margin:6px 0 0;font-size:13px;color:var(--mute)">Book up to 2 months ahead.</p>
       <h2 class="step">2. Choose your half-hours <span class="req" aria-hidden="true">*</span></h2>
       <p style="margin:-4px 0 10px">Tap one box for <strong>30 minutes</strong>, or two boxes next to each other for <strong>1 hour</strong>. <strong>Limit: 2 half-hours per person per day.</strong></p>
       <div class="times" id="times"><p style="color:var(--mute)">Loading times…</p></div>
@@ -300,7 +304,8 @@ if(!configured)status('Setup needed: add your Supabase URL and key at the top of
 else if(!sb)status('Couldn\u2019t load the booking system. Check your internet connection and reload.',1);
 
 let today=nowTZ().d,days=[],sel={d:today,s:null,n:1},taken=[],sched=[],busy=false;
-const buildDays=()=>{today=nowTZ().d;days=[...Array(14)].map((_,i)=>addDays(today,i));if(!days.includes(sel.d))sel.d=today};
+const addMonths=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const t=new Date(Date.UTC(y,m-1+n,1));const last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();t.setUTCDate(Math.min(d,last));return t.toISOString().slice(0,10)};
+const buildDays=()=>{today=nowTZ().d;const lim=addMonths(today,2);days=[];for(let s=today;s<=lim;s=addDays(s,1))days.push(s);if(!days.includes(sel.d))sel.d=today};
 
 /* ---------- views ---------- */
 function route(){
@@ -349,6 +354,8 @@ async function loadTaken(){
   sched=who&&!who.error&&Array.isArray(who.data)?who.data:null;
   renderTimes();renderSched();
 }
+for(const [id,dir] of [['dprev',-1],['dnext',1]])$(id).addEventListener('click',()=>{const el=$('days');el.scrollBy({left:dir*el.clientWidth*.85,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
+$('days').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();$('days').scrollBy({left:(e.key==='ArrowRight'?1:-1)*$('days').clientWidth*.85})}});
 $('days').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel.d=b.dataset.d;sel.s=null;sel.n=1;taken=[];sched=[];renderDays();renderTimes();renderSched();loadTaken()});
 $('times').addEventListener('click',e=>{
   const b=e.target.closest('[data-s]');if(!b||b.disabled)return;
@@ -384,7 +391,7 @@ function showErr(id,bad,box){
 }
 for(const id of ['fname','fphone','femail','fagree'])$(id).addEventListener(id==='fagree'?'change':'input',()=>showErr(id,false,id==='fagree'?$('agreebox'):null));
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' err':'')};
-const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings are for today and the next 13 days.',BAD_TIME:'Please pick half-hours between 5:30pm and 9:30pm. The last booking finishes at 9:30pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
+const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings can be made from today up to 2 months ahead.',BAD_TIME:'Please pick half-hours between 5:30pm and 9:30pm. The last booking finishes at 9:30pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
