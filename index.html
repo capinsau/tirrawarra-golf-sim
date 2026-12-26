@@ -221,6 +221,9 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .how h2{font-size:36px}
 .how p{margin:8px 0 16px;color:var(--mute)}
 .how .note{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--flag);border-radius:12px;padding:14px 16px;text-align:left}
+.how .note{margin:8px 0 16px}
+.how .note p{margin:0;color:inherit}
+.how .note p+p{margin-top:10px}
 .how a{color:inherit;display:inline-block;padding:10px}
 .how .vid{aspect-ratio:16/9;background:#000;border-radius:16px;overflow:hidden}
 .how iframe{display:block;width:100%;height:100%;border:0}
@@ -229,7 +232,11 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
   <div class="how">
     <h2>How to Play</h2>
     <p>Watch this short video before your session.</p>
-    <p class="note">Place the projector within the <strong>yellow spray-painted box</strong> on the mat. You will need to relocate the projector to either side depending on if you are a left-handed or right-handed player. These profiles have been set up.</p>
+    <div class="note">
+      <p>Place the launch monitor within the <strong>yellow spray-painted box</strong> on the mat.</p>
+      <p><strong>Playing left-handed?</strong> Move the launch monitor and its HDMI cable to the opposite side of the tee-off area. The launch monitor runs on its own battery, so it doesn't need to be near mains power.</p>
+      <p>Left-handed and right-handed profiles have already been set up.</p>
+    </div>
     <div class="vid" id="howvid"></div>
     <p><a href="https://www.youtube.com/watch?v=Idm-oCDx0pU&amp;t=66s" target="_blank" rel="noopener">Video not playing? Open it on YouTube</a></p>
   </div>
