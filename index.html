@@ -231,7 +231,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
     <p>Watch this short video before your session.</p>
     <p class="note">Place the projector within the <strong>yellow spray-painted box</strong> on the mat. You will need to relocate the projector to either side depending on if you are a left-handed or right-handed player. These profiles have been set up.</p>
     <div class="vid" id="howvid"></div>
-    <p><a href="https://www.youtube.com/watch?v=Idm-oCDx0pU&amp;t=69s" target="_blank" rel="noopener">Video not playing? Open it on YouTube</a></p>
+    <p><a href="https://www.youtube.com/watch?v=Idm-oCDx0pU&amp;t=66s" target="_blank" rel="noopener">Video not playing? Open it on YouTube</a></p>
   </div>
 </section>
 
@@ -334,7 +334,7 @@ function route(){
   for(const k of ['book','how','qr','staff'])$('v-'+k).classList.toggle('hidden',k!==v);
   for(const [k,id] of [['book','nb'],['how','nh'],['qr','nq'],['staff','ns']])v===k?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
   // The video loads only when its tab is open, and stops when you leave it.
-  $('howvid').innerHTML=v==='how'?'<iframe src="https://www.youtube-nocookie.com/embed/Idm-oCDx0pU?start=69&playsinline=1&rel=0" title="How to Play video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'';
+  $('howvid').innerHTML=v==='how'?'<iframe src="https://www.youtube-nocookie.com/embed/Idm-oCDx0pU?start=66&playsinline=1&rel=0" title="How to Play video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'';
   if(v==='qr')drawQR();
   if(v==='staff')checkStaff();
 }
