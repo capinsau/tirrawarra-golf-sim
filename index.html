@@ -56,6 +56,7 @@ nav{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 16px;position:
 nav a{color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600}
 nav a[aria-current]{background:var(--bg);color:var(--ink)}
 .flag{width:64px;height:90px}
+@media(max-width:480px){nav{gap:0}nav a{padding:12px 8px;white-space:nowrap;flex:none}}
 </style>
 <header>
   <svg class="hill" viewBox="0 0 1200 70" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C300 10 700 60 1200 15 L1200 70Z" fill="#1b6b47"/></svg>
@@ -68,6 +69,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
   </div>
   <nav>
     <a href="#book" id="nb">Book</a>
+    <a href="#how" id="nh">How to Play</a>
     <a href="#qr" id="nq">QR code</a>
     <a href="#staff" id="ns">Staff</a>
   </nav>
@@ -215,6 +217,23 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 </section>
 
 <style>
+.how{max-width:520px;margin:8px auto;text-align:center}
+.how h2{font-size:36px}
+.how p{margin:8px 0 16px;color:var(--mute)}
+.how a{color:inherit;display:inline-block;padding:10px}
+.how .vid{width:min(100%,360px,calc(75vh*9/16));min-width:min(100%,220px);aspect-ratio:9/16;margin:0 auto;background:#000;border-radius:16px;overflow:hidden}
+.how iframe{display:block;width:100%;height:100%;border:0}
+</style>
+<section id="v-how" class="hidden">
+  <div class="how">
+    <h2>How to Play</h2>
+    <p>Watch this short video before your session.</p>
+    <div class="vid" id="howvid"></div>
+    <p><a href="https://www.youtube.com/shorts/bth2rg3Xq1k" target="_blank" rel="noopener">Video not playing? Open it on YouTube</a></p>
+  </div>
+</section>
+
+<style>
 .poster{max-width:520px;margin:8px auto;background:#fff;color:#122019;border-radius:20px;overflow:hidden;border:1px solid var(--line);text-align:center}
 .poster .top{background:var(--green);color:#fff;padding:24px 20px}
 .poster h2{font-size:44px}
@@ -309,9 +328,11 @@ const buildDays=()=>{today=nowTZ().d;const lim=addMonths(today,2);days=[];for(le
 
 /* ---------- views ---------- */
 function route(){
-  const v=['book','qr','staff'].includes(location.hash.slice(1))?location.hash.slice(1):'book';
-  for(const k of ['book','qr','staff'])$('v-'+k).classList.toggle('hidden',k!==v);
-  for(const [k,id] of [['book','nb'],['qr','nq'],['staff','ns']])v===k?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
+  const v=['book','how','qr','staff'].includes(location.hash.slice(1))?location.hash.slice(1):'book';
+  for(const k of ['book','how','qr','staff'])$('v-'+k).classList.toggle('hidden',k!==v);
+  for(const [k,id] of [['book','nb'],['how','nh'],['qr','nq'],['staff','ns']])v===k?$(id).setAttribute('aria-current','page'):$(id).removeAttribute('aria-current');
+  // The video loads only when its tab is open, and stops when you leave it.
+  $('howvid').innerHTML=v==='how'?'<iframe src="https://www.youtube-nocookie.com/embed/bth2rg3Xq1k?playsinline=1&rel=0" title="How to Play video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':'';
   if(v==='qr')drawQR();
   if(v==='staff')checkStaff();
 }
