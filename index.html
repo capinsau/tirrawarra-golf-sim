@@ -145,6 +145,26 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .sched .when{font-weight:600;min-width:9em}
 .times button small.who{opacity:1;font-weight:600;text-decoration:none;display:inline-block;color:var(--ink)}
 </style>
+<style>
+.collect{border:0;border-radius:18px;padding:24px;max-width:440px;width:calc(100% - 32px);background:var(--card);color:var(--ink);text-align:center}
+.collect::backdrop{background:rgba(0,0,0,.6)}
+.collect h2{font-size:32px;line-height:1.1}
+.collect p{margin:10px 0 0}
+.collect .left{font-weight:700;color:var(--red)}
+.collect button{width:100%;margin-top:12px}
+.due{flex-basis:100%;font-size:14px}
+.due button{width:100%;margin-top:6px}
+.due .got{color:var(--turf);font-weight:700}
+</style>
+<dialog class="collect" id="collect" aria-labelledby="ctitle">
+  <h2 id="ctitle">Have you collected the equipment?</h2>
+  <p id="cwhen"></p>
+  <p>Collect the <strong>Garmin R50 Launch Monitor</strong> and <strong>Balls</strong> from the Tirrawarra Bar, then confirm here.</p>
+  <p class="left" id="cleft"></p>
+  <button type="button" class="go" id="cyes">Yes, I've collected them</button>
+  <button type="button" id="cno">Not yet</button>
+  <p class="ferr hidden" id="cerr" role="alert">Couldn't save that. Check your connection and try again.</p>
+</dialog>
 <section id="v-book">
   <div class="install hidden" id="install">
     <img src="icon-192.png" alt="">
@@ -186,6 +206,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
           <h4 class="clauses">Clauses</h4>
           <ol>
             <li><strong>Balls and Launch Monitor.</strong> Collect the Balls and Launch Monitor from the Tirrawarra Bar at the start of your session and return them to the bar when you finish, and no later than 9:30pm. The person who booked is responsible for them until they're returned. Lost or damaged items may be charged for.</li>
+            <li><strong>Confirm collection.</strong> Once you have the Balls and Launch Monitor, confirm it on this page, on the phone you booked with. If collection isn't confirmed within 15 minutes of your start time, the booking is cancelled automatically and the time is freed for others.</li>
             <li><strong>Equipment care.</strong> Use the simulator, screen, projector, hitting mat and clubs with care. Hit only from the mat, toward the screen, with golf balls supplied or approved by the venue.</li>
             <li><strong>Damage.</strong> The person who books is responsible for loss or damage caused by their group beyond normal wear and tear, including damage to the impact screen, projector, sensors, mats, clubs or walls. Repair or replacement costs may be charged.</li>
             <li><strong>Report problems.</strong> Tell staff straight away about any fault, damage or ball marks off the screen. Don't try to adjust or repair the equipment yourself.</li>
@@ -205,11 +226,12 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
       </form>
       <div class="key">
         <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff" stroke="currentColor" stroke-width="3"/><g fill="currentColor" opacity=".55"><circle cx="15" cy="14" r="1.8"/><circle cx="22" cy="12" r="1.8"/><circle cx="27" cy="18" r="1.8"/><circle cx="13" cy="21" r="1.8"/><circle cx="20" cy="19" r="1.8"/><circle cx="25" cy="25" r="1.8"/><circle cx="17" cy="27" r="1.8"/></g></svg>
-        <p><strong>On the day</strong>The golf sim is in the <b>Tirra Admin / Training Room</b>. Collect the Balls and Launch Monitor from the Tirrawarra Bar, and return them to the bar when you finish.<br><b>Before you collect the equipment</b>, please review <a href="#how" style="color:inherit;font-weight:700">How to Play</a>.<br><b>The bar closes at 9:30pm</b>, so the last booking finishes at 9:30pm.</p>
+        <p><strong>On the day</strong>The golf sim is in the <b>Tirra Admin / Training Room</b>. Collect the Balls and Launch Monitor from the Tirrawarra Bar, and return them to the bar when you finish.<br><b>Before you collect the equipment</b>, please review <a href="#how" style="color:inherit;font-weight:700">How to Play</a>.<br><b>Confirm on this page once you have them.</b> If you haven't confirmed within 15 minutes of your start time, your booking is cancelled automatically.<br><b>The bar closes at 9:30pm</b>, so the last booking finishes at 9:30pm.</p>
       </div>
       <div class="card" style="margin-top:20px">
         <h3 style="font-size:24px">Your bookings</h3>
         <p style="margin:4px 0 0;color:var(--mute);font-size:14px">Bookings made on this phone.</p>
+        <p class="ferr hidden" id="expired" role="alert"></p>
         <ul class="list" id="mine"><li style="color:var(--mute)">None yet.</li></ul>
       </div>
     </div>
@@ -296,7 +318,7 @@ th{font-size:14px;color:var(--mute);font-weight:600}
     <div class="stats" id="stats"></div>
     <div class="card">
       <h3 style="font-size:26px;margin-bottom:8px">Upcoming bookings</h3>
-      <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Email</th><th>Booked</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Email</th><th>Booked</th><th>Equipment</th><th></th></tr></thead><tbody id="rows"></tbody></table>
       <p class="msg" id="staffmsg"></p>
     </div>
     <div class="card">
@@ -403,7 +425,7 @@ const loadMine=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch
 const saveMine=a=>{try{localStorage.setItem(KEY,JSON.stringify(a))}catch(e){}};
 function renderMine(){
   const list=loadMine().filter(b=>b.d>=today).sort((a,b)=>(a.d+pad(a.s)).localeCompare(b.d+pad(b.s)));
-  $('mine').innerHTML=list.length?list.map(b=>`<li><span><strong>${esc(dayName(b.d))}</strong><br>${slotLabel(b.s)} – ${slotLabel(b.s+(b.n||2))} · ${esc(b.name)}</span><button class="x" type="button" data-cancel="${esc(b.id)}">Cancel</button></li>`).join(''):'<li style="color:var(--mute)">None yet.</li>';
+  $('mine').innerHTML=list.length?list.map(b=>`<li><span><strong>${esc(dayName(b.d))}</strong><br>${slotLabel(b.s)} – ${slotLabel(b.s+(b.n||2))} · ${esc(b.name)}</span><button class="x" type="button" data-cancel="${esc(b.id)}">Cancel</button>${dueHtml(b)}</li>`).join(''):'<li style="color:var(--mute)">None yet.</li>';
 }
 $('mine').addEventListener('click',async e=>{
   const b=e.target.closest('[data-cancel]');if(!b||!sb)return;
@@ -414,6 +436,63 @@ $('mine').addEventListener('click',async e=>{
   if(error){b.disabled=false;b.textContent='Couldn\u2019t cancel. Try again';return}
   saveMine(all.filter(x=>x.id!==bk.id));renderMine();if(bk.d===sel.d)loadTaken();
 });
+
+/* ---------- equipment collection ---------- */
+// The server does the cancelling (15 minutes after the start). This only asks, confirms and explains.
+const EARLY=15,GRACE=15,state={},snooze={};
+const minsNow=()=>nowTZ().half*30;
+const clock=m=>{const H=Math.floor(m/60),x=H%12||12;return x+':'+pad(m%60)+(H<12?'am':'pm')};
+const isOpen=b=>b.d===nowTZ().d&&state[b.id]==='waiting'&&minsNow()>=b.s*30-EARLY&&minsNow()<(b.s+(b.n||2))*30;
+function dueHtml(b){
+  if(b.d!==today)return'';
+  if(state[b.id]==='collected')return'<span class="due"><span class="got">\u2713 Equipment collected</span></span>';
+  if(isOpen(b))return`<span class="due">Confirm by <strong>${clock(b.s*30+GRACE)}</strong> or this booking is cancelled.<button class="go" type="button" data-got="${esc(b.id)}">I\u2019ve collected the Launch Monitor and Balls</button></span>`;
+  return state[b.id]==='waiting'?`<span class="due">Collect the equipment and confirm here by <strong>${clock(b.s*30+GRACE)}</strong>.</span>`:'';
+}
+let asking=null,checking=false;
+async function checkCollect(){
+  if(!sb||checking)return;checking=true;
+  try{
+    const now=loadMine().filter(b=>b.d===nowTZ().d);
+    for(const b of now){
+      if(state[b.id]==='collected'||state[b.id]==='exempt')continue;
+      const {data,error}=await sb.rpc('booking_status',{p_id:b.id,p_code:b.code});
+      if(error||!data)continue;
+      if(data==='expired'||data==='gone'){
+        saveMine(loadMine().filter(x=>x.id!==b.id));
+        $('expired').textContent=`Your ${slotLabel(b.s)} booking today was cancelled${data==='expired'?' because the equipment wasn\u2019t confirmed as collected within 15 minutes of the start time. You can book again if a time is free.':'.'}`;
+        $('expired').classList.remove('hidden');
+        if(asking===b.id){asking=null;$('collect').close()}
+        if(b.d===sel.d)loadTaken();
+      }else state[b.id]=data;
+    }
+  }catch(e){}finally{checking=false}
+  if(!document.activeElement||!document.activeElement.dataset.sure)renderMine();
+  ask();
+}
+function ask(){
+  const b=loadMine().find(isOpen);
+  if(!b){if(asking){asking=null;$('collect').close()}return}
+  const left=Math.ceil(b.s*30+GRACE-minsNow());
+  $('cwhen').textContent=`Your session: ${slotLabel(b.s)} \u2013 ${slotLabel(b.s+(b.n||2))}`;
+  $('cleft').textContent=left>0?`Confirm by ${clock(b.s*30+GRACE)} (${left} min left) or your booking is cancelled automatically.`:'Time is up. Your booking is about to be cancelled.';
+  if(asking||Date.now()<(snooze[b.id]||0))return;
+  asking=b.id;$('cerr').classList.add('hidden');$('collect').showModal();
+}
+async function gotIt(id,btn){
+  const b=loadMine().find(x=>x.id===id);if(!b||!sb)return;
+  btn.disabled=true;let r=null;
+  try{r=await sb.rpc('confirm_collected',{p_id:b.id,p_code:b.code})}catch(e){}
+  btn.disabled=false;
+  if(!r||r.error||r.data==='early'){$('cerr').classList.remove('hidden');if(!$('collect').open){btn.textContent='Couldn\u2019t save. Tap to try again'}return}
+  if(r.data==='collected'){state[id]='collected';asking=null;if($('collect').open)$('collect').close();renderMine()}
+  else checkCollect();
+}
+$('cyes').addEventListener('click',()=>{if(asking)gotIt(asking,$('cyes'))});
+$('cno').addEventListener('click',()=>$('collect').close());
+// "Not yet" (or Esc) asks again in 3 minutes.
+$('collect').addEventListener('close',()=>{if(asking){snooze[asking]=Date.now()+180000;asking=null}});
+$('mine').addEventListener('click',e=>{const g=e.target.closest('[data-got]');if(g)gotIt(g.dataset.got,g)});
 
 function showErr(id,bad,box){
   const el=box||$(id);el.classList.toggle(box?'badbox':'bad',bad);$('e-'+id).classList.toggle('hidden',!bad);
@@ -442,9 +521,9 @@ $('form').addEventListener('submit',async e=>{
     const {data,error}=await sb.rpc('make_booking',{p_name:name,p_phone:phone,p_email:email,p_day:d,p_slot:s,p_slots:n,p_agree:true});
     if(error){const code=Object.keys(ERR).find(k=>(error.message||'').includes(k));say(code?ERR[code]:'Couldn\u2019t save the booking. Please try again.',1);if(code==='SLOT_TAKEN'||code==='PAST_TIME')loadTaken();return}
     const r=Array.isArray(data)?data[0]:data;
-    saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,n,name}]);renderMine();
+    saveMine([...loadMine(),{id:r.booking_id,code:r.cancel_code,d,s,n,name}]);renderMine();checkCollect();
     $('msg').className='msg';
-    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+n)}</strong> (${n===2?'1 hour':'30 minutes'}), in the <strong>Tirra Admin / Training Room</strong>.<br><br><strong>Collect the Balls and Launch Monitor from the Tirrawarra Bar</strong> when you arrive, and return them there when you finish.</div>`;
+    $('msg').innerHTML=`<div class="ok">You're booked: <strong>${esc(dayName(d))}, ${slotLabel(s)} – ${slotLabel(s+n)}</strong> (${n===2?'1 hour':'30 minutes'}), in the <strong>Tirra Admin / Training Room</strong>.<br><br><strong>Collect the Balls and Launch Monitor from the Tirrawarra Bar</strong> when you arrive, and return them there when you finish.<br><br><strong>Then open this page on this phone and confirm you have them.</strong> If you haven\u2019t confirmed by ${clock(s*30+15)}, your booking is cancelled automatically.</div>`;
     sel.s=null;sel.n=1;for(const i of ['fname','fphone','femail'])$(i).value='';$('fagree').checked=false;
     loadTaken();
   }catch(err){say('Couldn\u2019t reach the booking system. Check your connection and try again.',1)}
@@ -489,7 +568,7 @@ async function showStaff(){
   loadStaff();bump();
 }
 async function loadStaff(){
-  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').gte('day',nowTZ().d).order('day').order('start_slot');
+  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at,collected_at').gte('day',nowTZ().d).order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
   $('staffmsg').textContent='';staffRows=data||[];renderStaff();loadLog();
 }
@@ -497,7 +576,7 @@ function renderStaff(){
   const t=nowTZ().d,wk=addDays(t,6);
   const tod=staffRows.filter(r=>r.day===t).length,week=staffRows.filter(r=>r.day<=wk).length;
   $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[staffRows.filter(r=>r.day===t).reduce((a,r)=>a+r.slots,0)/2,'hours booked today']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="6" style="color:var(--mute)">No upcoming bookings.</td></tr>';
+  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td>${r.collected_at?'Collected '+esc(new Date(r.collected_at).toLocaleTimeString('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'})):r.day===t?`<button type="button" data-col="${esc(r.id)}">Mark collected</button>`:'Not yet'}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">No upcoming bookings.</td></tr>';
 }
 $('rows').addEventListener('click',async e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
@@ -506,6 +585,13 @@ $('rows').addEventListener('click',async e=>{
   const {error}=await sb.from('bookings').delete().eq('id',b.dataset.id);
   if(error){b.disabled=false;b.textContent='Failed';return}
   loadStaff();loadTaken();
+});
+$('rows').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-col]');if(!b)return;
+  b.disabled=true;
+  const {error}=await sb.rpc('staff_mark_collected',{p_id:b.dataset.col});
+  if(error){b.disabled=false;b.textContent='Failed. Try again';return}
+  loadStaff();
 });
 $('refresh').addEventListener('click',loadStaff);
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();clearTimeout(idle);checkStaff()});
@@ -575,9 +661,9 @@ const net=()=>{if(!navigator.onLine)status('You\u2019re offline. Connect to the 
 addEventListener('online',net);addEventListener('offline',net);
 
 /* ---------- start ---------- */
-buildDays();renderDays();renderTimes();renderMine();route();loadTaken();if(!navigator.onLine)net();
-setInterval(()=>{const d=nowTZ().d;if(d!==today){buildDays();renderDays();renderMine()}if(!document.hidden)loadTaken()},30000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTaken()});
+buildDays();renderDays();renderTimes();renderMine();route();loadTaken();checkCollect();if(!navigator.onLine)net();
+setInterval(()=>{const d=nowTZ().d;if(d!==today){buildDays();renderDays();renderMine()}if(!document.hidden){loadTaken();checkCollect()}},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadTaken();checkCollect()}});
 }
 </script>
 </body>
