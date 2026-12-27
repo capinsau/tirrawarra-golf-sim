@@ -485,7 +485,7 @@ async function fromText(){
 }
 addEventListener('hashchange',fromText);
 function ask(){
-  const b=loadMine().find(isOpen);
+  const b=loadMine().find(x=>isOpen(x)&&minsNow()>=x.s*30); // pops up from the start time, not before
   if(!b){if(asking){asking=null;$('collect').close()}return}
   const left=Math.ceil(b.s*30+GRACE-minsNow());
   $('cwhen').textContent=`Your session: ${slotLabel(b.s)} \u2013 ${slotLabel(b.s+(b.n||2))}`;
