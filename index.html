@@ -136,6 +136,13 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 .logday .pill.no{color:var(--red)}
 .logday .inner{padding:0 14px 12px}
 .logday .when{white-space:nowrap}
+.tick{display:inline-flex;align-items:center;gap:8px;min-height:44px;min-width:44px;font-size:14px;font-weight:600;cursor:pointer}
+.tick input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--red)}
+.logday td.pick{padding-block:0}
+.logday tr:has(.pick input:checked){background:light-dark(#fdeceb,#331b19)}
+.logbar{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 14px;background:var(--card);border:1px solid var(--red);border-radius:12px}
+.logbar b{flex:1 1 100px}
+.logbar .del{background:var(--red);border-color:var(--red);color:light-dark(#fff,#14110a);font-weight:700}
 .sched{margin-top:18px}
 .sched .list li{padding:10px 0}
 .sched li.bk span:last-child{font-weight:700}
@@ -323,8 +330,9 @@ th{font-size:14px;color:var(--mute);font-weight:600}
     </div>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h3 style="font-size:26px">Booking log</h3><button type="button" id="logcsv">Download full log (CSV)</button></div>
-      <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, grouped by session day. Tap a day to see its entries. Days more than 1 month old are deleted automatically each night.</p>
+      <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, grouped by session day. Tap a day to see its entries. Days more than 1 month old are deleted automatically each night. To delete entries yourself, tick them and tap Delete. This only removes them from the log. It doesn't cancel a booking.</p>
       <div id="logdays"></div>
+      <div class="logbar hidden" id="logbar"><b id="logcount" aria-live="polite"></b><button type="button" id="logclear">Clear ticks</button><button type="button" class="del" id="logdel">Delete</button></div>
       <p class="msg" id="logmsg"></p>
     </div>
   </div>
@@ -614,6 +622,37 @@ for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff'
 const logStamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const noShow=r=>r.cancelled_by==='system (equipment not collected)';
 const logWhat=r=>r.action==='booked'?'Booked':noShow(r)?'Cancelled: No show (equipment not collected)':'Cancelled'+(r.cancelled_by?' by '+r.cancelled_by:'');
+const picked=new Set(); // ids of the ticked log entries
+let delSure=false,deleting=false;
+function showPicked(){
+  delSure=false;
+  document.querySelectorAll('#logdays [data-log]').forEach(c=>c.checked=picked.has(+c.dataset.log));
+  document.querySelectorAll('#logdays [data-all]').forEach(a=>{
+    const c=[...a.closest('.logday').querySelectorAll('[data-log]')],n=c.filter(x=>x.checked).length;
+    a.checked=n===c.length;a.indeterminate=n>0&&n<c.length;
+  });
+  $('logbar').classList.toggle('hidden',!picked.size);
+  $('logcount').textContent=picked.size+' ticked';
+  $('logdel').textContent='Delete';
+}
+$('logdays').addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.log)t.checked?picked.add(+t.dataset.log):picked.delete(+t.dataset.log);
+  else if('all' in t.dataset)t.closest('.logday').querySelectorAll('[data-log]').forEach(c=>t.checked?picked.add(+c.dataset.log):picked.delete(+c.dataset.log));
+  else return;
+  $('logmsg').textContent='';showPicked();
+});
+$('logclear').addEventListener('click',()=>{picked.clear();showPicked()});
+$('logdel').addEventListener('click',async()=>{
+  if(!picked.size||deleting)return;
+  if(!delSure){delSure=true;$('logdel').textContent=`Tap again to delete ${picked.size} for good`;return}
+  deleting=true;$('logdel').disabled=true;
+  const {data,error}=await sb.rpc('delete_log_entries',{p_ids:[...picked]});
+  deleting=false;$('logdel').disabled=false;
+  if(error){showPicked();$('logmsg').textContent='Couldn\u2019t delete those entries. Please try again.';$('logmsg').className='msg err';return}
+  picked.clear();showPicked();await loadLog();
+  if(!$('logmsg').textContent){$('logmsg').textContent=`Deleted ${data} log ${data===1?'entry':'entries'}.`;$('logmsg').className='msg'}
+});
 async function loadLog(){
   const all=[];let from=0;
   while(true){
@@ -622,7 +661,8 @@ async function loadLog(){
     all.push(...data);if(data.length<1000)break;from+=1000;
   }
   $('logmsg').textContent='';
-  if(!all.length){$('logdays').innerHTML='<p style="color:var(--mute)">Nothing logged yet.</p>';return}
+  const ids=new Set(all.map(r=>r.id));for(const id of picked)if(!ids.has(id))picked.delete(id);
+  if(!all.length){$('logdays').innerHTML='<p style="color:var(--mute)">Nothing logged yet.</p>';showPicked();return}
   const open=new Set([...document.querySelectorAll('.logday[open]')].map(d=>d.dataset.day));
   const byDay={};for(const r of all)(byDay[r.day]=byDay[r.day]||[]).push(r);
   const days=Object.keys(byDay).sort().reverse();
@@ -636,10 +676,11 @@ async function loadLog(){
         <span class="pill ok">${booked.length} booked</span>
         <span class="pill no">${cancelled.length} cancelled</span>
         <span class="pill">${hrs} hr${hrs===1?'':'s'} in use</span></summary>
-      <div class="inner scroll"><table class="stack"><thead><tr><th>Time</th><th>What</th><th>Name</th><th>Mobile</th><th>Email</th><th>Logged</th></tr></thead><tbody>
-      ${rows.map(r=>`<tr><td class="when">${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td><strong>${esc(logWhat(r))}</strong></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(logStamp(r.logged_at))}</td></tr>`).join('')}
+      <div class="inner scroll"><label class="tick"><input type="checkbox" data-all> Tick all for this day</label><table class="stack"><thead><tr><th>Tick</th><th>Time</th><th>What</th><th>Name</th><th>Mobile</th><th>Email</th><th>Logged</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td class="pick"><label class="tick"><input type="checkbox" data-log="${esc(r.id)}" aria-label="Tick to delete: ${esc(r.name)}, ${slotLabel(r.start_slot)}, ${esc(logWhat(r))}"></label></td><td class="when">${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td><strong>${esc(logWhat(r))}</strong></td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(logStamp(r.logged_at))}</td></tr>`).join('')}
       </tbody></table></div></details>`;
   }).join('');
+  showPicked();
 }
 $('logcsv').addEventListener('click',async()=>{
   const all=[];let from=0;
