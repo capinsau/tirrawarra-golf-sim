@@ -197,7 +197,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
         <p style="margin:4px 0 0;font-size:13px;color:var(--mute)">Your name shows on the day's booking list for everyone to see. Your mobile and email are only seen by staff.</p>
         <label for="fphone">Mobile <span class="req" aria-hidden="true">*</span></label>
         <input id="fphone" type="tel" autocomplete="tel" required aria-describedby="e-fphone">
-        <p class="ferr hidden" id="e-fphone">Please enter a mobile number.</p>
+        <p class="ferr hidden" id="e-fphone">Please enter an Australian mobile number, like 0412 345 678.</p>
         <label for="femail">Email <span class="req" aria-hidden="true">*</span></label>
         <input id="femail" type="email" autocomplete="email" required aria-describedby="e-femail">
         <p class="ferr hidden" id="e-femail">Please enter a valid email address.</p>
@@ -470,6 +470,20 @@ async function checkCollect(){
   if(!document.activeElement||!document.activeElement.dataset.sure)renderMine();
   ask();
 }
+// The link in the reminder text (#c=code) brings the booking up on any phone or browser.
+async function fromText(){
+  const m=/^#c=([0-9a-f]{12})$/.exec(location.hash);if(!m||!sb)return;
+  history.replaceState(null,'',location.pathname+location.search+'#book');
+  try{
+    const {data,error}=await sb.rpc('booking_by_text_code',{p_code:m[1]});
+    const b=!error&&data&&data[0];
+    if(error)throw error;
+    if(!b){$('expired').textContent='That booking has finished or been cancelled.';$('expired').classList.remove('hidden');$('expired').scrollIntoView({block:'center'});return}
+    if(!loadMine().some(x=>x.id===b.booking_id))saveMine([...loadMine(),{id:b.booking_id,code:b.cancel_code,d:b.day,s:b.start_slot,n:b.slots,name:b.name}]);
+    delete snooze[b.booking_id];renderMine();await checkCollect();
+  }catch(e){status('Couldn\u2019t open your booking. Check your connection and tap the link again.',1)}
+}
+addEventListener('hashchange',fromText);
 function ask(){
   const b=loadMine().find(isOpen);
   if(!b){if(asking){asking=null;$('collect').close()}return}
@@ -501,7 +515,7 @@ function showErr(id,bad,box){
 }
 for(const id of ['fname','fphone','femail','fagree'])$(id).addEventListener(id==='fagree'?'change':'input',()=>showErr(id,false,id==='fagree'?$('agreebox'):null));
 const say=(t,bad)=>{$('msg').textContent=t;$('msg').className='msg'+(bad?' err':'')};
-const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter a mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings can be made from today up to 2 months ahead.',BAD_TIME:'Please pick half-hours between 5:30pm and 9:30pm. The last booking finishes at 9:30pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
+const ERR={NAME_REQUIRED:'Please enter your name.',PHONE_REQUIRED:'Please enter an Australian mobile number.',EMAIL_REQUIRED:'Please enter a valid email address.',TERMS_REQUIRED:'Please agree to the terms and conditions.',BAD_DAY:'Bookings can be made from today up to 2 months ahead.',BAD_TIME:'Please pick half-hours between 5:30pm and 9:30pm. The last booking finishes at 9:30pm.',BAD_LENGTH:'You can book one or two half-hours.',PAST_TIME:'That time has already passed. Pick a later one.',NAME_LIMIT:'There\u2019s already a booking under this name on that day. The limit is one 1-hour session per person per day.',SLOT_TAKEN:'Sorry, that time was just taken. Pick another.'};
 
 $('form').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -510,7 +524,7 @@ $('form').addEventListener('submit',async e=>{
   const miss=[];
   if(showErr('time',sel.s===null,$('times')))miss.push($('times'));
   if(showErr('fname',!name))miss.push($('fname'));
-  if(showErr('fphone',phone.replace(/\D/g,'').length<8))miss.push($('fphone'));
+  if(showErr('fphone',!/^(0|61|610)?4\d{8}$/.test(phone.replace(/\D/g,''))))miss.push($('fphone'));
   if(showErr('femail',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))miss.push($('femail'));
   if(showErr('fagree',!$('fagree').checked,$('agreebox'))){$('terms').open=true;miss.push($('fagree'))}
   if(miss.length){say('You\u2019ve missed '+(miss.length===1?'a required field':miss.length+' required fields')+'. Please fill in everything marked in red.',1);miss[0].scrollIntoView({block:'center',behavior:'smooth'});if(miss[0].tagName!=='DIV')miss[0].focus({preventScroll:true});return}
@@ -568,7 +582,7 @@ async function showStaff(){
   loadStaff();bump();
 }
 async function loadStaff(){
-  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at,collected_at').gte('day',nowTZ().d).order('day').order('start_slot');
+  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at,collected_at,text_status').gte('day',nowTZ().d).order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
   $('staffmsg').textContent='';staffRows=data||[];renderStaff();loadLog();
 }
@@ -576,7 +590,7 @@ function renderStaff(){
   const t=nowTZ().d,wk=addDays(t,6);
   const tod=staffRows.filter(r=>r.day===t).length,week=staffRows.filter(r=>r.day<=wk).length;
   $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[staffRows.filter(r=>r.day===t).reduce((a,r)=>a+r.slots,0)/2,'hours booked today']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td>${r.collected_at?'Collected '+esc(new Date(r.collected_at).toLocaleTimeString('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'})):r.day===t?`<button type="button" data-col="${esc(r.id)}">Mark collected</button>`:'Not yet'}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">No upcoming bookings.</td></tr>';
+  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td>${r.collected_at?'Collected '+esc(new Date(r.collected_at).toLocaleTimeString('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'})):r.day===t?`<button type="button" data-col="${esc(r.id)}">Mark collected</button>`:'Not yet'}${r.text_status&&!r.collected_at?`<br><small>${r.text_status==='sent'?'Reminder text sent':'Text not sent: '+esc(r.text_status)}</small>`:''}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">No upcoming bookings.</td></tr>';
 }
 $('rows').addEventListener('click',async e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
@@ -661,7 +675,7 @@ const net=()=>{if(!navigator.onLine)status('You\u2019re offline. Connect to the 
 addEventListener('online',net);addEventListener('offline',net);
 
 /* ---------- start ---------- */
-buildDays();renderDays();renderTimes();renderMine();route();loadTaken();checkCollect();if(!navigator.onLine)net();
+buildDays();renderDays();renderTimes();renderMine();route();loadTaken();fromText().then(checkCollect);if(!navigator.onLine)net();
 setInterval(()=>{const d=nowTZ().d;if(d!==today){buildDays();renderDays();renderMine()}if(!document.hidden){loadTaken();checkCollect()}},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadTaken();checkCollect()}});
 }
