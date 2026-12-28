@@ -305,6 +305,9 @@ table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{font-size:14px;color:var(--mute);font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap}
+.ah{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 14px;align-items:end}
+.ah select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg);color:var(--ink)}
+.ah .go{grid-column:1/-1}
 .login{max-width:420px;margin:0 auto}
 .login svg{width:44px;height:44px;margin-bottom:6px}
 .login label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
@@ -329,6 +332,24 @@ th{font-size:14px;color:var(--mute);font-weight:600}
       <p class="msg" id="staffmsg"></p>
     </div>
     <div class="card">
+      <h3 style="font-size:26px">Add an after-hours session</h3>
+      <p style="margin:4px 0 0;color:var(--mute);font-size:14px">For when the simulator is opened outside 5:30pm–9:30pm. You can add sessions up to 1 month back or 2 months ahead. If a session runs into normal hours, that time is blocked on the Book page.</p>
+      <form id="ahform" class="ah" novalidate>
+        <div><label for="ahname">Name or group <span class="req">*</span></label><input id="ahname" maxlength="80" autocomplete="off"></div>
+        <div><label for="ahday">Date <span class="req">*</span></label><input id="ahday" type="date"></div>
+        <div><label for="ahstart">Start <span class="req">*</span></label><select id="ahstart"></select></div>
+        <div><label for="ahend">Finish <span class="req">*</span></label><select id="ahend"></select></div>
+        <div><label for="ahphone">Mobile (optional)</label><input id="ahphone" type="tel" maxlength="30" autocomplete="off"></div>
+        <div><label for="ahemail">Email (optional)</label><input id="ahemail" type="email" maxlength="120" autocomplete="off"></div>
+        <button class="go" type="submit" id="ahgo">Add session</button>
+      </form>
+      <p class="msg" id="ahmsg" role="status"></p>
+      <div id="ahpast" class="hidden">
+        <h4 style="margin:18px 0 4px">Past after-hours sessions</h4>
+        <table class="stack"><thead><tr><th>When</th><th>Name</th><th>Mobile</th><th>Email</th><th></th></tr></thead><tbody id="ahrows"></tbody></table>
+      </div>
+    </div>
+    <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center"><h3 style="font-size:26px">Booking log</h3><button type="button" id="logcsv">Download full log (CSV)</button></div>
       <p style="margin:4px 0 10px;color:var(--mute);font-size:14px">Every booking made and cancelled, grouped by session day. Tap a day to see its entries. Days more than 1 month old are deleted automatically each night. To delete entries yourself, tick them and tap Delete. This only removes them from the log. It doesn't cancel a booking.</p>
       <div id="logdays"></div>
@@ -348,7 +369,7 @@ const C=window.TGS_CONFIG,TZ='Australia/Adelaide',FIRST=35,LAST=42; // half hour
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
-const slotLabel=s=>{const H=Math.floor(s/2),x=H%12||12;return x+(s%2?':30':'')+(H<12?'am':'pm')};
+const slotLabel=s=>{const H=Math.floor(s/2),x=H%12||12;return x+(s%2?':30':'')+(H%24<12?'am':'pm')};
 const utc=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))};
 const addDays=(s,i)=>{const t=utc(s);t.setUTCDate(t.getUTCDate()+i);return t.toISOString().slice(0,10)};
 const fmt=(s,o)=>utc(s).toLocaleDateString('en-AU',{timeZone:'UTC',...o});
@@ -592,15 +613,16 @@ async function showStaff(){
 async function loadStaff(){
   const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email,created_at,terms_agreed_at,collected_at,text_status').gte('day',nowTZ().d).order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t load bookings.';$('staffmsg').className='msg err';return}
-  $('staffmsg').textContent='';staffRows=data||[];renderStaff();loadLog();
+  $('staffmsg').textContent='';staffRows=data||[];renderStaff();loadLog();loadPast();
 }
+const afterHours=r=>r.start_slot<FIRST||r.start_slot+r.slots>LAST+1;
 function renderStaff(){
   const t=nowTZ().d,wk=addDays(t,6);
   const tod=staffRows.filter(r=>r.day===t).length,week=staffRows.filter(r=>r.day<=wk).length;
   $('stats').innerHTML=[[tod,'bookings today'],[week,'next 7 days'],[staffRows.length,'upcoming total'],[staffRows.filter(r=>r.day===t).reduce((a,r)=>a+r.slots,0)/2,'hours booked today']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
-  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td>${r.collected_at?'Collected '+esc(new Date(r.collected_at).toLocaleTimeString('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'})):r.day===t?`<button type="button" data-col="${esc(r.id)}">Mark collected</button>`:'Not yet'}${r.text_status&&!r.collected_at?`<br><small>${r.text_status==='sent'?'Reminder text sent':'Text not sent: '+esc(r.text_status)}</small>`:''}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">No upcoming bookings.</td></tr>';
+  $('rows').innerHTML=staffRows.length?staffRows.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}${afterHours(r)?'<br><small>After hours</small>':''}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td>${esc(new Date(r.created_at).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</td><td>${r.collected_at?'Collected '+esc(new Date(r.collected_at).toLocaleTimeString('en-AU',{timeZone:TZ,hour:'numeric',minute:'2-digit'})):afterHours(r)?'Not needed':r.day===t?`<button type="button" data-col="${esc(r.id)}">Mark collected</button>`:'Not yet'}${r.text_status&&!r.collected_at?`<br><small>${r.text_status==='sent'?'Reminder text sent':'Text not sent: '+esc(r.text_status)}</small>`:''}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Cancel</button></td></tr>`).join(''):'<tr><td colspan="7" style="color:var(--mute)">No upcoming bookings.</td></tr>';
 }
-$('rows').addEventListener('click',async e=>{
+for(const list of ['rows','ahrows'])$(list).addEventListener('click',async e=>{
   const b=e.target.closest('[data-id]');if(!b)return;
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again';return}
   b.disabled=true;
@@ -615,13 +637,43 @@ $('rows').addEventListener('click',async e=>{
   if(error){b.disabled=false;b.textContent='Failed. Try again';return}
   loadStaff();
 });
+/* sessions outside normal hours, added by staff */
+const AHERR={NOT_STAFF:'Please log in again.',NAME_REQUIRED:'Please enter a name or group.',EMAIL_BAD:'That email address doesn\u2019t look right. Fix it or leave it blank.',BAD_DAY:'Pick a date up to 1 month back or 2 months ahead.',BAD_TIME:'Please choose a start and finish time.',NORMAL_HOURS:'That\u2019s inside normal hours (5:30pm to 9:30pm). Use the Book page for it.',SLOT_TAKEN:'That overlaps another booking on that day. Check the times.'};
+const ahSay=(t,bad)=>{$('ahmsg').textContent=t;$('ahmsg').className='msg'+(bad?' err':'')};
+const times=(from,to)=>{let o='<option value="">Choose</option>';for(let s=from;s<=to;s++)o+=`<option value="${s}">${s===48?'Midnight':slotLabel(s)}</option>`;return o};
+$('ahstart').innerHTML=times(0,47);$('ahend').innerHTML=times(1,48);
+$('ahstart').addEventListener('change',()=>{const s=$('ahstart').value,old=$('ahend').value;$('ahend').innerHTML=times(s===''?1:+s+1,48);if(+old>+s)$('ahend').value=old});
+$('ahform').addEventListener('submit',async e=>{
+  e.preventDefault();if(!sb||$('ahgo').disabled)return;
+  const name=$('ahname').value.trim(),day=$('ahday').value,s=$('ahstart').value,f=$('ahend').value;
+  for(const [bad,id,code] of [[!name,'ahname','NAME_REQUIRED'],[!day,'ahday','BAD_DAY'],[s==='','ahstart','BAD_TIME'],[f==='','ahend','BAD_TIME']])if(bad){ahSay(AHERR[code],1);$(id).focus();return}
+  $('ahgo').disabled=true;ahSay('Saving…');
+  try{
+    const {error}=await sb.rpc('staff_add_session',{p_name:name,p_phone:$('ahphone').value.trim(),p_email:$('ahemail').value.trim(),p_day:day,p_slot:+s,p_slots:f-s});
+    if(error){const code=Object.keys(AHERR).find(k=>(error.message||'').includes(k));ahSay(code?AHERR[code]:'Couldn\u2019t save the session. Please try again.',1);return}
+    ahSay(`Added: ${name}, ${dayName(day)}, ${slotLabel(+s)} – ${slotLabel(+f)}.`);
+    for(const i of ['ahname','ahphone','ahemail','ahstart'])$(i).value='';$('ahend').innerHTML=times(1,48);
+    loadStaff();loadTaken();
+  }catch(err){ahSay('Couldn\u2019t reach the booking system. Check your connection and try again.',1)}
+  finally{$('ahgo').disabled=false}
+});
+// Past days drop off "Upcoming bookings", so past after-hours sessions are listed here in case one needs removing.
+async function loadPast(){
+  const t=nowTZ().d,from=addMonths(t,-1);
+  $('ahday').min=from;$('ahday').max=addMonths(t,2);if(!$('ahday').value)$('ahday').value=t;
+  const {data,error}=await sb.from('bookings').select('id,day,start_slot,slots,name,phone,email').gte('day',from).lt('day',t).order('day',{ascending:false}).order('start_slot');
+  if(error){ahSay('Couldn\u2019t load past sessions.',1);return}
+  const past=data.filter(afterHours);
+  $('ahpast').classList.toggle('hidden',!past.length);
+  $('ahrows').innerHTML=past.map(r=>`<tr><td><strong>${esc(dayName(r.day))}</strong><br>${slotLabel(r.start_slot)} – ${slotLabel(r.start_slot+r.slots)}</td><td>${esc(r.name)}</td><td>${esc(r.phone)}</td><td>${esc(r.email)}</td><td><button class="x" type="button" data-id="${esc(r.id)}">Remove</button></td></tr>`).join('');
+}
 $('refresh').addEventListener('click',loadStaff);
 $('logout').addEventListener('click',async()=>{await sb.auth.signOut();clearTimeout(idle);checkStaff()});
 function bump(){clearTimeout(idle);idle=setTimeout(async()=>{await sb.auth.signOut();checkStaff()},15*60*1000)}
 for(const x of ['pointerdown','keydown'])addEventListener(x,()=>{if(!$('isstaff').classList.contains('hidden'))bump()},true);
 const logStamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ,day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});
 const noShow=r=>r.cancelled_by==='system (equipment not collected)';
-const logWhat=r=>r.action==='booked'?'Booked':noShow(r)?'Cancelled: No show (equipment not collected)':'Cancelled'+(r.cancelled_by?' by '+r.cancelled_by:'');
+const logWhat=r=>r.action==='booked'?(afterHours(r)?'Booked (after hours)':'Booked'):noShow(r)?'Cancelled: No show (equipment not collected)':'Cancelled'+(r.cancelled_by?' by '+r.cancelled_by:'');
 const picked=new Set(); // ids of the ticked log entries
 let delSure=false,deleting=false;
 function showPicked(){
@@ -694,7 +746,7 @@ const cell=v=>{let s=String(v??'');if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+
 $('csv').addEventListener('click',async()=>{
   const {data,error}=await sb.from('bookings').select('day,start_slot,slots,name,phone,email,created_at,terms_agreed_at').order('day').order('start_slot');
   if(error){$('staffmsg').textContent='Couldn\u2019t download.';$('staffmsg').className='msg err';return}
-  const stamp=x=>new Date(x).toLocaleString('en-AU',{timeZone:TZ});
+  const stamp=x=>x?new Date(x).toLocaleString('en-AU',{timeZone:TZ}):'';
   const lines=[['Date','Day','Start','End','Minutes','Name','Mobile','Email','Booked at','Terms agreed at'],...(data||[]).map(r=>[r.day,fmt(r.day,{weekday:'long'}),slotLabel(r.start_slot),slotLabel(r.start_slot+r.slots),r.slots*30,r.name,r.phone,r.email,stamp(r.created_at),stamp(r.terms_agreed_at)])];
   const blob=new Blob(['\ufeff'+lines.map(l=>l.map(cell).join(',')).join('\r\n')],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Tirrawarra Golf Sim bookings.csv';document.body.append(a);a.click();a.remove();
