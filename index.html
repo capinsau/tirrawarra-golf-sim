@@ -339,8 +339,8 @@ th{font-size:14px;color:var(--mute);font-weight:600}
         <div><label for="ahday">Date <span class="req">*</span></label><input id="ahday" type="date"></div>
         <div><label for="ahstart">Start <span class="req">*</span></label><select id="ahstart"></select></div>
         <div><label for="ahend">Finish <span class="req">*</span></label><select id="ahend"></select></div>
-        <div><label for="ahphone">Mobile (optional)</label><input id="ahphone" type="tel" maxlength="30" autocomplete="off"></div>
-        <div><label for="ahemail">Email (optional)</label><input id="ahemail" type="email" maxlength="120" autocomplete="off"></div>
+        <div><label for="ahphone">Mobile <span class="req">*</span></label><input id="ahphone" type="tel" maxlength="30" autocomplete="off"></div>
+        <div><label for="ahemail">Email <span class="req">*</span></label><input id="ahemail" type="email" maxlength="120" autocomplete="off"></div>
         <button class="go" type="submit" id="ahgo">Add session</button>
       </form>
       <p class="msg" id="ahmsg" role="status"></p>
@@ -638,18 +638,18 @@ $('rows').addEventListener('click',async e=>{
   loadStaff();
 });
 /* sessions outside normal hours, added by staff */
-const AHERR={NOT_STAFF:'Please log in again.',NAME_REQUIRED:'Please enter a name or group.',EMAIL_BAD:'That email address doesn\u2019t look right. Fix it or leave it blank.',BAD_DAY:'Pick a date up to 1 month back or 2 months ahead.',BAD_TIME:'Please choose a start and finish time.',NORMAL_HOURS:'That\u2019s inside normal hours (5:30pm to 9:30pm). Use the Book page for it.',SLOT_TAKEN:'That overlaps another booking on that day. Check the times.'};
+const AHERR={NOT_STAFF:'Please log in again.',NAME_REQUIRED:'Please enter a name or group.',PHONE_REQUIRED:'Please enter an Australian mobile number, like 0412 345 678.',EMAIL_REQUIRED:'Please enter a valid email address.',BAD_DAY:'Pick a date up to 1 month back or 2 months ahead.',BAD_TIME:'Please choose a start and finish time.',NORMAL_HOURS:'That\u2019s inside normal hours (5:30pm to 9:30pm). Use the Book page for it.',SLOT_TAKEN:'That overlaps another booking on that day. Check the times.'};
 const ahSay=(t,bad)=>{$('ahmsg').textContent=t;$('ahmsg').className='msg'+(bad?' err':'')};
 const times=(from,to)=>{let o='<option value="">Choose</option>';for(let s=from;s<=to;s++)o+=`<option value="${s}">${s===48?'Midnight':slotLabel(s)}</option>`;return o};
 $('ahstart').innerHTML=times(0,47);$('ahend').innerHTML=times(1,48);
 $('ahstart').addEventListener('change',()=>{const s=$('ahstart').value,old=$('ahend').value;$('ahend').innerHTML=times(s===''?1:+s+1,48);if(+old>+s)$('ahend').value=old});
 $('ahform').addEventListener('submit',async e=>{
   e.preventDefault();if(!sb||$('ahgo').disabled)return;
-  const name=$('ahname').value.trim(),day=$('ahday').value,s=$('ahstart').value,f=$('ahend').value;
-  for(const [bad,id,code] of [[!name,'ahname','NAME_REQUIRED'],[!day,'ahday','BAD_DAY'],[s==='','ahstart','BAD_TIME'],[f==='','ahend','BAD_TIME']])if(bad){ahSay(AHERR[code],1);$(id).focus();return}
+  const name=$('ahname').value.trim(),day=$('ahday').value,s=$('ahstart').value,f=$('ahend').value,phone=$('ahphone').value.trim(),email=$('ahemail').value.trim();
+  for(const [bad,id,code] of [[!name,'ahname','NAME_REQUIRED'],[!day,'ahday','BAD_DAY'],[s==='','ahstart','BAD_TIME'],[f==='','ahend','BAD_TIME'],[!/^(0|61|610)?4\d{8}$/.test(phone.replace(/\D/g,'')),'ahphone','PHONE_REQUIRED'],[!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'ahemail','EMAIL_REQUIRED']])if(bad){ahSay(AHERR[code],1);$(id).focus();return}
   $('ahgo').disabled=true;ahSay('Saving…');
   try{
-    const {error}=await sb.rpc('staff_add_session',{p_name:name,p_phone:$('ahphone').value.trim(),p_email:$('ahemail').value.trim(),p_day:day,p_slot:+s,p_slots:f-s});
+    const {error}=await sb.rpc('staff_add_session',{p_name:name,p_phone:phone,p_email:email,p_day:day,p_slot:+s,p_slots:f-s});
     if(error){const code=Object.keys(AHERR).find(k=>(error.message||'').includes(k));ahSay(code?AHERR[code]:'Couldn\u2019t save the session. Please try again.',1);return}
     ahSay(`Added: ${name}, ${dayName(day)}, ${slotLabel(+s)} – ${slotLabel(+f)}.`);
     for(const i of ['ahname','ahphone','ahemail','ahstart'])$(i).value='';$('ahend').innerHTML=times(1,48);
