@@ -107,10 +107,11 @@ form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius
 .ferr{color:var(--red);font-size:14px;font-weight:600;margin:4px 0 0}
 .bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 .badbox{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
-.terms{margin-top:16px;border:2px solid #b98700;border-radius:12px;padding:0 14px;background:var(--flag);color:#122019;animation:termsflash 1.4s ease-in-out infinite}
+.terms{margin-top:16px;border:2px solid #b98700;border-radius:12px;padding:0 14px;background:var(--flag);color:#122019;animation:termsrgb 9s ease-in-out infinite}
 .terms[open]{animation:none}
 .terms:has(~ .agree input:checked){animation:none}
-@keyframes termsflash{0%,100%{background:var(--flag);box-shadow:0 0 0 0 #f2c23000}50%{background:#fff6cc;box-shadow:0 0 0 5px #f2c23099}}
+/* RGB breathing: glows up and fades down in red, then green, then blue. */
+@keyframes termsrgb{0%,33.3%,66.6%,100%{background:#f7f7f7;border-color:#8a8a8a;box-shadow:0 0 0 0 #0000}16.6%{background:#ff9d9d;border-color:#ff2b2b;box-shadow:0 0 18px 5px #ff2b2b}50%{background:#8ff0a4;border-color:#12c74a;box-shadow:0 0 18px 5px #12c74a}83.3%{background:#9cc8ff;border-color:#2b7bff;box-shadow:0 0 18px 5px #2b7bff}}
 .terms summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .terms h4.clauses{margin:2px 0 6px;font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.1}
 .terms ol{margin:0 0 12px;padding-left:2.4em;font-size:14px;max-height:320px;overflow:auto}
