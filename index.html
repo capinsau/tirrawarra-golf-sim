@@ -107,16 +107,10 @@ form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius
 .ferr{color:var(--red);font-size:14px;font-weight:600;margin:4px 0 0}
 .bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 .badbox{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
-.terms{position:relative;margin-top:16px;border:2px solid #b98700;border-radius:12px;padding:0 14px;background:var(--flag);color:#122019;animation:termsflash 1.4s ease-in-out infinite}
+.terms{margin-top:16px;border:2px solid #b98700;border-radius:12px;padding:0 14px;background:var(--flag);color:#122019;animation:termsflash 1.4s ease-in-out infinite}
 .terms[open]{animation:none}
 .terms:has(~ .agree input:checked){animation:none}
 @keyframes termsflash{0%,100%{background:var(--flag);box-shadow:0 0 0 0 #f2c23000}50%{background:#fff6cc;box-shadow:0 0 0 5px #f2c23099}}
-/* Sparkles around the terms box. They stop with the flashing: once it is opened or agreed to. */
-.stars{position:absolute;inset:0;pointer-events:none}
-.stars svg{position:absolute;width:var(--z);height:var(--z);margin:calc(var(--z)/-2);opacity:0;fill:#fff;stroke:#c77700;stroke-width:1.6;stroke-linejoin:round;animation:sparkle 1.8s ease-in-out infinite}
-.terms[open] .stars,.terms:has(~ .agree input:checked) .stars{display:none}
-@keyframes sparkle{0%,70%,100%{opacity:0;transform:scale(.2) rotate(-45deg)}35%{opacity:1;transform:scale(1)}}
-@media (prefers-reduced-motion:reduce){.stars svg{opacity:1}}
 .terms summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .terms h4.clauses{margin:2px 0 6px;font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.1}
 .terms ol{margin:0 0 12px;padding-left:2.4em;font-size:14px;max-height:320px;overflow:auto}
@@ -219,7 +213,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
         <input id="femail" type="email" autocomplete="email" required aria-describedby="e-femail">
         <p class="ferr hidden" id="e-femail">Please enter a valid email address.</p>
         <details class="terms" id="terms">
-          <summary>Terms and conditions<span class="stars" aria-hidden="true"><svg viewBox="-1 -1 26 26" style="left:1%;top:8%;--z:24px;animation-delay:0s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:22%;top:100%;--z:18px;animation-delay:0.7s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:48%;top:-2%;--z:22px;animation-delay:1.2s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:74%;top:102%;--z:20px;animation-delay:0.3s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:86%;top:40%;--z:26px;animation-delay:0.9s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:99%;top:0%;--z:24px;animation-delay:1.5s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg><svg viewBox="-1 -1 26 26" style="left:97%;top:96%;--z:18px;animation-delay:0.5s"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg></span></summary>
+          <summary>Terms and conditions</summary>
           <h4 class="clauses">Clauses</h4>
           <ol>
             <li><strong>Balls and Launch Monitor.</strong> Collect the Balls and Launch Monitor from the Tirrawarra Bar at the start of your session and return them to the bar when you finish, and no later than 9:30pm. The person who booked is responsible for them until they're returned. Lost or damaged items may be charged for.</li>
