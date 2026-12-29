@@ -28,6 +28,7 @@ window.TGS_CONFIG = {
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f6f8f4,#0c1712);--card:light-dark(#fff,#13231b);--ink:light-dark(#122019,#e8efe9);--mute:light-dark(#5b6b62,#97a89d);--line:light-dark(#dbe3dc,#24382d);--green:#0f4d34;--turf:#1b6b47;--flag:#f2c230;--red:light-dark(#b3261e,#ff8a80)}
 *{box-sizing:border-box;min-width:0}
+html{overscroll-behavior-x:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed",Impact,sans-serif;line-height:1.05;margin:0}
 button,input,select{font:inherit;font-size:16px}
@@ -398,6 +399,33 @@ function route(){
   if(v==='staff')checkStaff();
 }
 addEventListener('hashchange',route);
+
+/* ---------- swipe between pages ---------- */
+// Swipe left for the next tab, right for the previous one. Ignored on anything that scrolls
+// sideways itself (like the date strip), in form fields, when zoomed in, and at the screen
+// edges, where phones use the same swipe to go back.
+let swipe=null;
+addEventListener('touchstart',e=>{
+  const t=e.touches[0],el=e.target;swipe=null;
+  if(e.touches.length>1||(window.visualViewport&&visualViewport.scale>1.05))return;
+  if(t.clientX<24||t.clientX>innerWidth-24||el.closest('input,select,textarea,dialog'))return;
+  for(let n=el.closest('.scroll');n;n=n.parentElement.closest('.scroll'))if(n.scrollWidth>n.clientWidth+1)return;
+  swipe={x:t.clientX,y:t.clientY,at:Date.now()};
+},{passive:true});
+addEventListener('touchcancel',()=>{swipe=null},{passive:true});
+addEventListener('touchend',e=>{
+  const s=swipe;swipe=null;if(!s||e.touches.length)return;
+  const t=e.changedTouches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+  if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*2||Date.now()-s.at>800||String(getSelection()))return;
+  const tabs=[...document.querySelectorAll('nav a')],i=tabs.findIndex(a=>a.hasAttribute('aria-current')),to=tabs[i+(dx<0?1:-1)];
+  if(!to)return;
+  addEventListener('hashchange',()=>{
+    const y=to.parentElement.getBoundingClientRect().top+scrollY;if(scrollY>y)scrollTo(0,y);
+    const v=$('v-'+to.hash.slice(1));
+    if(v.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches)v.animate([{transform:`translateX(${dx<0?60:-60}px)`,opacity:0},{transform:'none',opacity:1}],{duration:200,easing:'ease-out'});
+  },{once:true});
+  to.click();
+},{passive:true});
 
 /* ---------- booking ---------- */
 function renderDays(){
