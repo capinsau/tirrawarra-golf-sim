@@ -107,7 +107,10 @@ form input{width:100%;min-height:44px;border:1px solid var(--line);border-radius
 .ferr{color:var(--red);font-size:14px;font-weight:600;margin:4px 0 0}
 .bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 .badbox{outline:2px solid var(--red);outline-offset:4px;border-radius:10px}
-.terms{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+.terms{margin-top:16px;border:2px solid #b98700;border-radius:12px;padding:0 14px;background:var(--flag);color:#122019;animation:termsflash 1.4s ease-in-out infinite}
+.terms[open]{animation:none}
+.terms:has(~ .agree input:checked){animation:none}
+@keyframes termsflash{0%,100%{background:var(--flag);box-shadow:0 0 0 0 #f2c23000}50%{background:#fff6cc;box-shadow:0 0 0 5px #f2c23099}}
 .terms summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 .terms h4.clauses{margin:2px 0 6px;font-family:"Barlow Condensed",sans-serif;font-size:20px;line-height:1.1}
 .terms ol{margin:0 0 12px;padding-left:2.4em;font-size:14px;max-height:320px;overflow:auto}
