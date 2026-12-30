@@ -1,6 +1,6 @@
 // Tirrawarra Golf Sim app helper: makes the app open fast and show a message when offline.
 // Bookings always go live to the database; they are never cached.
-const VERSION = 'tgs-v3';
+const VERSION = 'tgs-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 const CDN = ['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
