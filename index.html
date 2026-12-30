@@ -56,7 +56,7 @@ header svg.hill{position:absolute;inset:auto 0 0 0;width:100%;height:70px}
 nav{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 16px;position:relative}
 nav a{color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:600}
 nav a[aria-current]{background:var(--bg);color:var(--ink)}
-.flag{width:64px;height:90px}
+.flag{width:clamp(112px,16vw,180px);height:auto;align-self:start;margin-bottom:12px}
 @media(max-width:480px){nav{gap:0}nav a{padding:12px 8px;white-space:nowrap;flex:none}}
 </style>
 <header>
@@ -66,7 +66,7 @@ nav a[aria-current]{background:var(--bg);color:var(--ink)}
       <h1>Tirrawarra Golf Sim</h1>
       <p><strong>Location: Tirra Admin / Training Room</strong><br>Book the bay · 5:30pm–9:30pm daily · book in half-hours · max 1 hour per person per day</p>
     </div>
-    <svg class="flag" viewBox="0 0 64 90" aria-hidden="true"><line x1="14" y1="6" x2="14" y2="84" stroke="#fff" stroke-width="3"/><path d="M15 6 L56 18 L15 30Z" fill="#f2c230"/><ellipse cx="14" cy="85" rx="12" ry="3" fill="#0b3a27"/><circle cx="40" cy="80" r="5" fill="#fff"/></svg>
+    <img class="flag" src="logo.png" alt="The Lost Pig Saloon logo" width="600" height="459">
   </div>
   <nav>
     <a href="#book" id="nb">Book</a>
@@ -286,7 +286,7 @@ form label.agree input{width:22px;height:22px;min-height:0;flex:none;margin-top:
 #qrbox svg{width:100%;height:auto;display:block}
 .qrwrap{position:relative}
 .qrlogo{position:absolute;left:50%;top:50%;width:22%;transform:translate(-50%,-50%);background:#fff;padding:5px;border-radius:14px}
-.qrlogo svg{display:block;width:100%;height:auto}
+.qrlogo img{display:block;width:100%;height:auto}
 .poster .foot{padding:4px 20px 24px;font-weight:600}
 .poster .foot span{display:block;font-weight:400;color:#5b6b62;font-size:14px;overflow-wrap:anywhere}
 @media print{header,#status,.noprint{display:none!important}body{background:#fff}.poster{border:0}}
@@ -612,7 +612,7 @@ function drawQR(){
   if(!/^https:\/\//.test(url)){$('qrbox').innerHTML='<p style="color:#b3261e;font-weight:600">No QR code yet. This page is open from a file on this computer, which phones can\u2019t reach. Put the site online (GitHub Pages) and open the QR code tab from its web address.</p>';$('qrurl').textContent='';return}
   if(typeof qrcode!=='function'){$('qrbox').textContent='QR code couldn\u2019t load.';return}
   const q=qrcode(0,'H');q.addData(url);q.make();
-  $('qrbox').innerHTML='<div class="qrwrap">'+q.createSvgTag({cellSize:8,margin:2,scalable:true}).replace(/fill="#000000"/g,'fill="#0f4d34"').replace(/fill="black"/g,'fill="#0f4d34"')+'<div class="qrlogo" aria-hidden="true"><svg viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#0f4d34"/><path d="M0 64 C18 44 40 54 64 42 L64 64Z" fill="#1b6b47"/><line x1="24" y1="10" x2="24" y2="52" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M25 10 L48 17 L25 24Z" fill="#f2c230"/><ellipse cx="24" cy="53" rx="8" ry="2.4" fill="#0b3a27"/><circle cx="41" cy="49" r="4" fill="#fff"/></svg></div></div>';
+  $('qrbox').innerHTML='<div class="qrwrap">'+q.createSvgTag({cellSize:8,margin:2,scalable:true}).replace(/fill="#000000"/g,'fill="#0f4d34"').replace(/fill="black"/g,'fill="#0f4d34"')+'<div class="qrlogo" aria-hidden="true"><img src="logo.png" alt=""></div></div>';
   $('qrurl').textContent=url;
 }
 $('print').addEventListener('click',()=>print());
